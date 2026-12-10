@@ -55,5 +55,8 @@ uv run --extra ui streamlit run streamlit_app.py
   [architecture](docs/architecture.md) ([fr](docs/architecture.fr.md)) ·
   [stories](docs/stories.md) ([fr](docs/stories.fr.md))
 
+- **FinOps** — measured token cost per quote: [bench/TOKENS.md](bench/TOKENS.md)
+  (`uv run python bench/measure_tokens.py`).
+
 Tests are **offline and deterministic** by design (recorded tool results, a scripted fake model), so
 CI stays stable. Live/online testing is a planned opt-in suite.

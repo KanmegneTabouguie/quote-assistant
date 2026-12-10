@@ -19,6 +19,7 @@ dev = [
     "pytest>=8",
     "ruff>=0.6",
     "mypy>=1.11",
+    "tiktoken>=0.7",
 ]
 
 [build-system]
