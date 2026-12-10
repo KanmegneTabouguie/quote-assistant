@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Protocol
+from typing import Any, Protocol
 
 from quote_assistant.domain.models import QuoteContext, QuoteRequest
 
@@ -17,6 +17,7 @@ from quote_assistant.domain.models import QuoteContext, QuoteRequest
 class ToolSpec:
     name: str
     description: str
+    parameters: dict[str, Any] | None = None
 
 
 @dataclass(frozen=True)

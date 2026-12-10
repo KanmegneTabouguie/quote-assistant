@@ -46,9 +46,11 @@ class LegalEntity(BaseModel):
 
 
 class PerilExposure(BaseModel):
-    flood: str | None = None
-    storm: str | None = None
-    heat: str | None = None
+    peril: str
+    metric: str
+    value: float
+    unit: str
+    window: str
 
 
 class MoneyNormalized(BaseModel):

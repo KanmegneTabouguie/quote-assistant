@@ -27,8 +27,7 @@ def render_summary(ctx: QuoteContext) -> str:
         lines.append(f"Legal entity: LEI {ctx.legal_entity.lei}{parent}")
     if ctx.peril_exposure is not None:
         p = ctx.peril_exposure
-        perils = ", ".join(f"{k}={v}" for k, v in (("flood", p.flood), ("storm", p.storm), ("heat", p.heat)) if v)
-        lines.append(f"Peril exposure: {perils or 'none reported'}")
+        lines.append(f"Peril exposure: {p.peril} {p.metric}={p.value} {p.unit} over {p.window}")
     if ctx.sum_insured_normalized is not None:
         m = ctx.sum_insured_normalized
         lines.append(f"Sum insured (normalized): {m.amount} {m.currency} (rate {m.rate})")

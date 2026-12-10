@@ -14,7 +14,11 @@ from quote_assistant.infrastructure.settings import Settings, load_settings
 
 
 def build_orchestrator(settings: Settings, tools: ToolPort, trace: TracePort) -> LangGraphOrchestrator:
-    llm = LiteLLMLlm(model_tier=settings.litellm_model_tier, base_url=settings.litellm_base_url)
+    llm = LiteLLMLlm(
+        model_tier=settings.litellm_model_tier,
+        base_url=settings.litellm_base_url,
+        api_key=settings.litellm_api_key,
+    )
     return LangGraphOrchestrator(
         llm=llm, tools=tools, clock=SystemClock(), trace=trace, token_cap=settings.token_cap
     )

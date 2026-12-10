@@ -1,8 +1,12 @@
 """MCP stdio client adapter (ToolPort): consume #1 over the protocol (AD-0003).
 
-The ``mcp`` SDK client is async; this adapter bridges it to the synchronous ToolPort by running a
-private event loop in a background thread. The live connection (spawning #1) is exercised by the
-opt-in online suite; the pure result mapping (``to_tool_result``) is unit-tested offline.
+The ``mcp`` SDK client is async and task-affine (anyio cancel scopes must be entered and exited in
+the same task). This adapter therefore runs the whole session in a single long-lived task on a
+private event loop in a background thread: one task opens the client, serves a command queue, and
+closes it. Synchronous ``call`` enqueues a request and waits on a future.
+
+The pure result mapping (``to_tool_result``) is unit-tested offline; the live connection is covered
+by the opt-in online suite.
 """
 
 from __future__ import annotations
@@ -13,6 +17,8 @@ from datetime import datetime
 from typing import Any
 
 from quote_assistant.application.ports import ClockPort, ToolResult, ToolSpec
+
+_SHUTDOWN = object()
 
 
 def _parse_dt(value: object, default: datetime) -> datetime:
@@ -42,47 +48,70 @@ class McpToolPort:
         self._clock = clock
         self._loop = asyncio.new_event_loop()
         self._thread = threading.Thread(target=self._loop.run_forever, daemon=True)
-        self._client: Any = None
-        self._cm: Any = None
+        self._queue: Any = None
+        self._ready: Any = None
+        self._runner: Any = None
         self._specs: list[ToolSpec] = []
 
-    def _submit(self, coro: Any) -> Any:
-        return asyncio.run_coroutine_threadsafe(coro, self._loop).result()
+    async def _session(self) -> None:
+        from mcp import Client, StdioServerParameters
+
+        server = StdioServerParameters(command=self._cmd[0], args=list(self._cmd[1:]))
+        async with Client(server) as client:
+            listed = await client.list_tools()
+            self._specs = [
+                ToolSpec(
+                    name=t.name,
+                    description=t.description or t.name,
+                    parameters=getattr(t, "input_schema", None) or getattr(t, "inputSchema", None),
+                )
+                for t in listed.tools
+            ]
+            self._ready.set()
+            while True:
+                name, args, fut = await self._queue.get()
+                if name is _SHUTDOWN:
+                    break
+                try:
+                    result = await client.call_tool(name, args)
+                    structured = getattr(result, "structured_content", None)
+                    is_error = bool(getattr(result, "is_error", False))
+                    fut.set_result(to_tool_result(name, structured, is_error, self._clock.now()))
+                except Exception as exc:  # surface tool/transport errors to the caller
+                    fut.set_exception(exc)
 
     def connect(self) -> McpToolPort:
         self._thread.start()
 
-        async def _open() -> list[ToolSpec]:
-            from mcp import Client, StdioServerParameters
+        async def _start() -> None:
+            self._queue = asyncio.Queue()
+            self._ready = asyncio.Event()
+            self._runner = asyncio.create_task(self._session())
+            await self._ready.wait()
 
-            server = StdioServerParameters(command=self._cmd[0], args=list(self._cmd[1:]))
-            self._cm = Client(server)
-            self._client = await self._cm.__aenter__()
-            listed = await self._client.list_tools()
-            return [ToolSpec(name=t.name, description=t.description or t.name) for t in listed.tools]
-
-        self._specs = self._submit(_open())
+        asyncio.run_coroutine_threadsafe(_start(), self._loop).result(timeout=30)
         return self
 
     def list_tools(self) -> list[ToolSpec]:
         return self._specs
 
     def call(self, name: str, args: dict[str, object]) -> ToolResult:
-        async def _call() -> ToolResult:
-            result = await self._client.call_tool(name, args)
-            structured = getattr(result, "structured_content", None)
-            is_error = bool(getattr(result, "is_error", False))
-            return to_tool_result(name, structured, is_error, self._clock.now())
+        async def _submit_and_wait() -> ToolResult:
+            fut: Any = self._loop.create_future()
+            await self._queue.put((name, args, fut))
+            result: ToolResult = await fut
+            return result
 
-        result: ToolResult = self._submit(_call())
-        return result
+        out: ToolResult = asyncio.run_coroutine_threadsafe(_submit_and_wait(), self._loop).result(timeout=60)
+        return out
 
     def close(self) -> None:
-        async def _close() -> None:
-            if self._cm is not None:
-                await self._cm.__aexit__(None, None, None)
+        async def _shutdown() -> None:
+            await self._queue.put((_SHUTDOWN, None, None))
+            await self._runner
 
         try:
-            self._submit(_close())
+            asyncio.run_coroutine_threadsafe(_shutdown(), self._loop).result(timeout=15)
         finally:
             self._loop.call_soon_threadsafe(self._loop.stop)
+            self._thread.join(timeout=5)
