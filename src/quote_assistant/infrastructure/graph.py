@@ -80,6 +80,9 @@ class LangGraphOrchestrator:
 
     def run(self, request: QuoteRequest) -> QuoteContext:
         builder = QuoteContextBuilder()
+        identity = getattr(self.llm, "prompt_identity", None)
+        if callable(identity):
+            self.trace.event("prompt", **identity())
         state: GraphState = {
             "request": request,
             "specs": self.tools.list_tools(),

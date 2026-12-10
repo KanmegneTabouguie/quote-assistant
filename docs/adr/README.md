@@ -1,7 +1,8 @@
 # Architecture Decision Records
 
-Short, code-verifiable decisions for quote-assistant (#2). Each corresponds to a decision in
-[../architecture.md](../architecture.md) (AD1-AD8). Written as they are implemented.
+Short, code-verifiable decisions for quote-assistant (#2). AD-0001 to AD-0008 correspond to the
+decisions in [../architecture.md](../architecture.md); later ADRs (AD-0009+) record decisions taken
+during implementation. Written as they are implemented.
 
 | ID | Decision | Status |
 |----|----------|--------|
@@ -13,3 +14,4 @@ Short, code-verifiable decisions for quote-assistant (#2). Each corresponds to a
 | [AD-0006](0006-litellm-gateway.md) | LiteLLM gateway (EU) for model access | Accepted |
 | AD-0007 | Budget-guard node + bounded loop | Accepted (in `assemble.py` / `graph.py`) |
 | AD-0008 | Offline-deterministic eval | Accepted (in `tests/`) |
+| [AD-0009](0009-prompt-versioning-in-git.md) | Prompts code-versioned in git; traces tagged with the prompt version | Accepted |

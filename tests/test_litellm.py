@@ -17,6 +17,16 @@ REQUEST = QuoteRequest(sum_insured=1_000_000, currency="USD", address="Paris", c
 SPECS = [ToolSpec("geocode_address", "geo"), ToolSpec("screen_adverse_media", "media")]
 
 
+def test_prompt_identity_changes_with_few_shot() -> None:
+    from quote_assistant.infrastructure.litellm_llm import LiteLLMLlm
+
+    zero = LiteLLMLlm(few_shot=False).prompt_identity()
+    few = LiteLLMLlm(few_shot=True).prompt_identity()
+    assert zero["prompt_version"] == "v1"
+    assert zero["few_shot"] is False and few["few_shot"] is True
+    assert zero["prompt_hash"] != few["prompt_hash"]  # a prompt change changes the hash
+
+
 def test_schema_includes_finish_and_tools() -> None:
     names = [t["function"]["name"] for t in action_tool_schema(SPECS)]
     assert "finish" in names

@@ -31,6 +31,14 @@ class NullTrace:
 
 
 @dataclass
+class RecordingTrace:
+    events: list[str] = field(default_factory=list)
+
+    def event(self, name: str, **attrs: object) -> None:
+        self.events.append(name)
+
+
+@dataclass
 class FakeToolPort:
     results: dict[str, ToolResult]
     calls: list[ToolCall] = field(default_factory=list)

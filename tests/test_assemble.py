@@ -3,7 +3,7 @@ from __future__ import annotations
 from quote_assistant.application.assemble import AssembleQuoteContext
 from quote_assistant.application.ports import PlannedAction, ToolCall, ToolResult
 from quote_assistant.domain.models import QuoteRequest
-from tests.fakes import FakeToolPort, FixedClock, NullTrace, ScriptedLlm, tool_result
+from tests.fakes import FakeToolPort, FixedClock, NullTrace, RecordingTrace, ScriptedLlm, tool_result
 
 REQUEST = QuoteRequest(
     sum_insured=1_000_000,
@@ -89,6 +89,22 @@ def test_failed_tool_goes_to_unresolved() -> None:
 
     assert ctx.legal_entity is None
     assert "legal_entity" in ctx.unresolved
+
+
+def test_emits_prompt_event_when_llm_exposes_identity() -> None:
+    class _LlmWithIdentity(ScriptedLlm):
+        def prompt_identity(self) -> dict[str, object]:
+            return {"prompt_version": "v1", "prompt_hash": "deadbeef", "few_shot": False}
+
+    trace = RecordingTrace()
+    agent = AssembleQuoteContext(
+        llm=_LlmWithIdentity(actions=[PlannedAction(done=True)]),
+        tools=FakeToolPort(results=_results()),
+        clock=FixedClock(),
+        trace=trace,
+    )
+    agent.run(REQUEST)
+    assert "prompt" in trace.events
 
 
 def test_budget_cap_returns_partial() -> None:

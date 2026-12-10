@@ -29,6 +29,10 @@ class AssembleQuoteContext:
         specs = self.tools.list_tools()
         tokens = 0
 
+        identity = getattr(self.llm, "prompt_identity", None)
+        if callable(identity):
+            self.trace.event("prompt", **identity())
+
         for _ in range(self.max_steps):
             action, usage = self.llm.plan_next(request, builder.build(), specs)
             tokens += usage.tokens

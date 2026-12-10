@@ -8,6 +8,7 @@ the instructions (AD-0005).
 
 from __future__ import annotations
 
+import hashlib
 import json
 from dataclasses import dataclass
 from typing import Any
@@ -17,6 +18,15 @@ from quote_assistant.application.ports import LlmUsage, PlannedAction, ToolCall,
 from quote_assistant.domain.models import GROUNDED_FIELDS, QuoteContext, QuoteRequest
 
 FINISH = "finish"
+
+# Prompts are code-versioned in git (the source of truth, AD-0009). PROMPT_VERSION is a human label;
+# the hash is derived from the actual prompt text so any edit is detectable, and both are attached to
+# each Langfuse trace so a run is attributable to the exact prompt it used.
+PROMPT_VERSION = "v1"
+
+
+def prompt_hash(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
 
 _SYSTEM = (
     "You assemble a quote context for an underwriter by calling tools. "
@@ -118,6 +128,10 @@ class LiteLLMLlm:
     base_url: str | None = None
     api_key: str | None = None
     few_shot: bool = False
+
+    def prompt_identity(self) -> dict[str, object]:
+        text = _SYSTEM + (_FEWSHOT if self.few_shot else "")
+        return {"prompt_version": PROMPT_VERSION, "prompt_hash": prompt_hash(text), "few_shot": self.few_shot}
 
     def plan_next(
         self, request: QuoteRequest, context: QuoteContext, tools: list[ToolSpec]
