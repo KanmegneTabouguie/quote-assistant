@@ -11,9 +11,15 @@ shared `LiteLLM` gateway that fronts those providers.
 ## Decision
 
 Reach the model **through the shared LiteLLM gateway**. `LiteLLMLlm` calls the gateway as an
-OpenAI-compatible endpoint (`model="openai/<tier>"`, `api_base`, bearer key), defaulting to the cheap
-`tier-standard` alias. No provider keys live in this repo; the gateway holds them and the per-key
-budget.
+OpenAI-compatible endpoint (`model="openai/<tier>"`, `api_base`, bearer key). No provider keys live
+in this repo; the gateway holds them and the per-key budget.
+
+**Default tier = `tier-premium` (anthropic/sonnet).** This is an **operational** choice (available
+Anthropic credit), **validated on the domain benchmark** (`evals/`): Sonnet meets every hard metric
+(value-correctness, required-fields, honesty, consistency, tool-call success all 100%). It is *not*
+a leaderboard claim. `tier-standard` (azure/gpt-4o-mini) also passes the benchmark at a lower cost
+(~6.3k vs ~6.5k tokens/quote, faster) and is the **cheaper fallback** if cost becomes the constraint
+(switch via `LITELLM_MODEL_TIER`). Both decisions are reproducible with `python -m evals.online_eval`.
 
 ## Why
 

@@ -160,6 +160,7 @@ def main() -> None:
         tools.close()
 
     runs = [r for rs in by_scenario.values() for r in rs]
+    protocol["model_tier"] = cfg.litellm_model_tier  # report the model actually used
     stamp = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
     report = render(runs, by_scenario, stamp, protocol)
     with open("evals/RESULTS.md", "w", encoding="utf-8") as handle:

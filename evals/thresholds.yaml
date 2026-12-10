@@ -11,7 +11,7 @@ offline:
   tool_budget: 1.0        # within max_tool_calls
 
 online:
-  model_tier: tier-standard
+  model_tier: tier-premium   # anthropic/sonnet (operational choice: available Anthropic credit)
   temperature: 0.0
   reps: 3
   token_cap: 16000
