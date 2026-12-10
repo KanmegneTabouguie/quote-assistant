@@ -1,0 +1,48 @@
+# quote-assistant
+
+**Project #2** · the first tool-calling **agent** that uses Project #1's
+[`underwriting-data-tools`](https://github.com/KanmegneTabouguie/underwriting-data-tools) MCP
+server. It turns a quote request into a **grounded, cited** QuoteContext an underwriter can act on.
+It assembles and summarizes risk data; it does **not** price or decide.
+
+Status: **MVP core** (deterministic assembly loop + grounding). Live adapters (LiteLLM, MCP client)
+and the Streamlit demo are the next stories.
+
+## Quick start (clone, verify)
+
+**Prerequisites:** Python 3.12+ and [uv](https://docs.astral.sh/uv/getting-started/installation/).
+The core needs no API keys and no network.
+
+```bash
+git clone <this-repo> quote-assistant
+cd quote-assistant
+uv sync                      # create .venv + install deps
+uv run pytest -q             # deterministic offline tests
+uv run ruff check .          # lint
+uv run mypy                  # type-check (strict)
+```
+
+## How it works (grounding first)
+
+The agent runs a bounded **tool-calling loop** (Plan to CallTool to Observe to BudgetGuard to
+Finalize). The key guarantee: the **QuoteContext is assembled by deterministic code** from tool
+results, each field carrying a **citation**; the model only decides which tool to call next, so it
+**cannot introduce a field that no tool returned**. Anything ungrounded is listed in `unresolved`.
+
+## Layout (hexagonal)
+
+```
+src/quote_assistant/
+  domain/        pure models + grounding rule (QuoteRequest, QuoteContext, Citation, Alert)
+  application/   ports (LlmPort, ToolPort, TracePort, ClockPort) + the AssembleQuoteContext loop
+  infrastructure/ adapters (LiteLLM, MCP stdio client, Langfuse, Streamlit) — added next
+```
+
+## Docs (BMAD)
+
+- [project-brief](docs/project-brief.md) · [prd](docs/prd.md) ([fr](docs/prd.fr.md)) ·
+  [architecture](docs/architecture.md) ([fr](docs/architecture.fr.md)) ·
+  [stories](docs/stories.md) ([fr](docs/stories.fr.md))
+
+Tests are **offline and deterministic** by design (recorded tool results, a scripted fake model), so
+CI stays stable. Live/online testing is a planned opt-in suite.
