@@ -5,6 +5,7 @@ description = "Quote Assistant: first tool-calling agent over the underwriting-d
 requires-python = ">=3.12"
 dependencies = [
     "pydantic>=2,<3",
+    "langgraph>=0.2",
 ]
 
 [dependency-groups]
@@ -33,6 +34,10 @@ python_version = "3.12"
 strict = true
 packages = ["quote_assistant"]
 mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["langgraph.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
