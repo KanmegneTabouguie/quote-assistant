@@ -1,24 +1,30 @@
-# Online eval results
+# Online eval results (preliminary)
 
-Run: 2026-12-10 14:08 UTC · model tier: `tier-standard` (gateway) · 2 requests.
-Grounding coverage = grounded core fields / (requests x 5). Tokens = total per request (gateway usage).
+> **Preliminary.** Dated snapshot, not a universal verdict. Single model (`tier-standard`), 4 cases x 3 reps, live upstreams (variance). A firmer decision needs a larger/harder dataset and more reps. Metrics are descriptive, not statistically significant.
 
-| Variant | Coverage | Required fields | Avg tokens |
-|---------|---------:|:---------------:|-----------:|
-| zero_shot | 100% | all | 7382 |
-| few_shot | 100% | all | 7626 |
+Run: 2026-12-10 14:40 UTC · 4 cases x 3 reps.
+Coverage = grounded core fields / 5 (mean +/- std). Efficiency = grounded / model tool calls (lower = over-calling). Consistency = cases whose reps all agree.
 
-**Decision:** keep **zero_shot** (meets required fields at 7382 avg tokens, coverage 100%).
+| Variant | Required | Honesty | Coverage | Efficiency | Consistency | Avg tokens | Avg latency |
+|---------|:--------:|:-------:|:--------:|:----------:|:-----------:|-----------:|------------:|
+| zero_shot | 100% | 75% | 88% +/- 10% | 0.88 | 75% | 7228 | 10.3s |
+| few_shot | 100% | 75% | 88% +/- 10% | 0.88 | 75% | 7507 | 9.0s |
 
-### zero_shot
-| Request | Grounded | Tokens | Steps |
-|---------|---------|-------:|------:|
-| Carrefour | company, legal_entity, location, peril_exposure, sum_insured_normalized | 7387 | 6 |
-| Danone | company, legal_entity, location, peril_exposure, sum_insured_normalized | 7377 | 6 |
+**Decision:** quality is statistically equal across variants ((1.0, 0.75, 0.88, 0.75)); keep **zero_shot** on cost (7228 avg tokens).
 
-### few_shot
-| Request | Grounded | Tokens | Steps |
-|---------|---------|-------:|------:|
-| Carrefour | company, legal_entity, location, peril_exposure, sum_insured_normalized | 7596 | 6 |
-| Danone | company, legal_entity, location, peril_exposure, sum_insured_normalized | 7657 | 6 |
+### zero_shot (per case)
+| Case | grounded sets across reps | tool calls | tokens |
+|------|---------------------------|:----------:|-------:|
+| clean_large | company, legal_entity, location, peril_exposure, sum_insured_normalized | 5.0 | 7418 |
+| typo_company | company, location, peril_exposure, sum_insured_normalized | 5.0 | 7266 |
+| no_company | company, location, peril_exposure, sum_insured_normalized | 5.0 | 6968 |
+| foreign_company | company, legal_entity, location, peril_exposure, sum_insured_normalized / company, legal_entity, location, sum_insured_normalized | 5.0 | 7258 |
+
+### few_shot (per case)
+| Case | grounded sets across reps | tool calls | tokens |
+|------|---------------------------|:----------:|-------:|
+| clean_large | company, legal_entity, location, peril_exposure, sum_insured_normalized | 5.0 | 7644 |
+| typo_company | company, location, peril_exposure, sum_insured_normalized | 5.0 | 7514 |
+| no_company | company, location, peril_exposure, sum_insured_normalized | 5.0 | 7308 |
+| foreign_company | company, legal_entity, location, peril_exposure, sum_insured_normalized / company, legal_entity, location, sum_insured_normalized | 5.0 | 7563 |
 
