@@ -12,6 +12,7 @@ import json
 from dataclasses import dataclass
 from typing import Any
 
+from quote_assistant.application.observe import TOOL_FIELD
 from quote_assistant.application.ports import LlmUsage, PlannedAction, ToolCall, ToolSpec
 from quote_assistant.domain.models import GROUNDED_FIELDS, QuoteContext, QuoteRequest
 
@@ -25,11 +26,43 @@ _SYSTEM = (
 )
 
 
+def _trim(schema: dict[str, Any] | None) -> dict[str, Any]:
+    """Keep only what the model needs to produce valid args: property names, type/enum, required.
+
+    #1's input schemas carry patterns, descriptions, min/max and $defs that cost tokens without
+    helping the model pick arguments.
+    """
+    if not isinstance(schema, dict):
+        return {"type": "object"}
+    props: dict[str, Any] = {}
+    raw = schema.get("properties")
+    if isinstance(raw, dict):
+        for key, spec in raw.items():
+            kept = {k: spec[k] for k in ("type", "enum") if isinstance(spec, dict) and k in spec}
+            props[key] = kept or {"type": "string"}
+    out: dict[str, Any] = {"type": "object", "properties": props}
+    if isinstance(schema.get("required"), list):
+        out["required"] = schema["required"]
+    return out
+
+
 def _function(name: str, description: str, parameters: dict[str, Any] | None = None) -> dict[str, Any]:
     return {
         "type": "function",
-        "function": {"name": name, "description": description, "parameters": parameters or {"type": "object"}},
+        "function": {"name": name, "description": description, "parameters": _trim(parameters)},
     }
+
+
+def relevant_tools(context: QuoteContext, tools: list[ToolSpec]) -> list[ToolSpec]:
+    """Only offer tools whose grounded field is still outstanding, so the per-turn tool payload
+    shrinks as the context fills (token optimization). Screening tools are handled separately."""
+    done = set(context.citations) | set(context.unresolved)
+    out = []
+    for tool in tools:
+        field = TOOL_FIELD.get(tool.name)
+        if field in GROUNDED_FIELDS and field not in done:
+            out.append(tool)
+    return out
 
 
 def action_tool_schema(tools: list[ToolSpec]) -> list[dict[str, Any]]:
@@ -83,10 +116,11 @@ class LiteLLMLlm:
         # The LiteLLM gateway is OpenAI-compatible; route by "openai/<alias>" unless a provider
         # prefix is already given.
         model = self.model_tier if "/" in self.model_tier else f"openai/{self.model_tier}"
+        offered = relevant_tools(context, tools)
         resp = litellm.completion(
             model=model,
-            messages=build_messages(request, context, tools),
-            tools=action_tool_schema(tools),
+            messages=build_messages(request, context, offered),
+            tools=action_tool_schema(offered),
             tool_choice="required",
             api_base=self.base_url,
             api_key=self.api_key or "sk-noop",

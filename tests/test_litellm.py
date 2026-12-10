@@ -5,9 +5,11 @@ from types import SimpleNamespace
 from quote_assistant.application.ports import ToolSpec
 from quote_assistant.domain.models import Alert, Citation, QuoteContext, QuoteRequest
 from quote_assistant.infrastructure.litellm_llm import (
+    _trim,
     action_tool_schema,
     build_messages,
     parse_response,
+    relevant_tools,
 )
 from tests.fakes import FIXED_NOW
 
@@ -54,3 +56,25 @@ def test_parse_no_tool_calls_is_done() -> None:
     action, usage = parse_response(resp)
     assert action.done is True
     assert usage.tokens == 0
+
+
+def test_trim_drops_verbose_schema_fields() -> None:
+    trimmed = _trim(
+        {
+            "type": "object",
+            "properties": {"q": {"type": "string", "pattern": "^x", "description": "d", "maxLength": 5}},
+            "required": ["q"],
+            "$defs": {},
+        }
+    )
+    assert trimmed["properties"]["q"] == {"type": "string"}
+    assert trimmed["required"] == ["q"]
+    assert "$defs" not in trimmed
+
+
+def test_relevant_tools_drops_grounded_and_unresolved() -> None:
+    cit = Citation(tool="geocode_address", source="BAN", fetched_at=FIXED_NOW)
+    ctx = QuoteContext(citations={"location": cit}, unresolved=["company"])
+    tools = [ToolSpec("geocode_address", "g"), ToolSpec("lookup_company", "c"), ToolSpec("fx_convert", "f")]
+    names = {t.name for t in relevant_tools(ctx, tools)}
+    assert names == {"fx_convert"}  # location grounded, company unresolved -> only fx remains

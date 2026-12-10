@@ -21,7 +21,7 @@ from quote_assistant.domain.models import (
     PerilExposure,
 )
 
-_FIELD_FOR: dict[str, str] = {
+TOOL_FIELD: dict[str, str] = {
     "geocode_address": "location",
     "lookup_company": "company",
     "lookup_lei": "legal_entity",
@@ -36,7 +36,7 @@ def observe(builder: QuoteContextBuilder, result: ToolResult) -> None:
     citation = Citation(tool=result.name, source=result.source, fetched_at=result.fetched_at)
 
     if not result.ok:
-        builder.mark_unresolved(_FIELD_FOR.get(result.name, result.name))
+        builder.mark_unresolved(TOOL_FIELD.get(result.name, result.name))
         return
 
     d = result.data
