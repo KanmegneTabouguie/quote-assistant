@@ -70,15 +70,24 @@ def _function(name: str, description: str, parameters: dict[str, Any] | None = N
     }
 
 
-def relevant_tools(context: QuoteContext, tools: list[ToolSpec]) -> list[ToolSpec]:
-    """Only offer tools whose grounded field is still outstanding, so the per-turn tool payload
-    shrinks as the context fills (token optimization). Screening tools are handled separately."""
+# Tools that identify a legal entity; pointless (and a honesty risk) with no company/SIREN hint.
+ENTITY_TOOLS = frozenset({"lookup_company", "lookup_lei"})
+
+
+def relevant_tools(request: QuoteRequest, context: QuoteContext, tools: list[ToolSpec]) -> list[ToolSpec]:
+    """Offer only tools whose grounded field is still outstanding (token optimization), and never
+    offer entity-lookup tools when no company/SIREN was provided, so the agent does not identify a
+    company that was not asked for (honesty). Screening tools are handled separately."""
     done = set(context.citations) | set(context.unresolved)
+    has_company_hint = bool(request.company_or_siren)
     out = []
     for tool in tools:
         field = TOOL_FIELD.get(tool.name)
-        if field in GROUNDED_FIELDS and field not in done:
-            out.append(tool)
+        if field not in GROUNDED_FIELDS or field in done:
+            continue
+        if tool.name in ENTITY_TOOLS and not has_company_hint:
+            continue
+        out.append(tool)
     return out
 
 
@@ -141,7 +150,7 @@ class LiteLLMLlm:
         # The LiteLLM gateway is OpenAI-compatible; route by "openai/<alias>" unless a provider
         # prefix is already given.
         model = self.model_tier if "/" in self.model_tier else f"openai/{self.model_tier}"
-        offered = relevant_tools(context, tools)
+        offered = relevant_tools(request, context, tools)
         resp = litellm.completion(
             model=model,
             messages=build_messages(request, context, offered, few_shot=self.few_shot),

@@ -86,5 +86,17 @@ def test_relevant_tools_drops_grounded_and_unresolved() -> None:
     cit = Citation(tool="geocode_address", source="BAN", fetched_at=FIXED_NOW)
     ctx = QuoteContext(citations={"location": cit}, unresolved=["company"])
     tools = [ToolSpec("geocode_address", "g"), ToolSpec("lookup_company", "c"), ToolSpec("fx_convert", "f")]
-    names = {t.name for t in relevant_tools(ctx, tools)}
+    names = {t.name for t in relevant_tools(REQUEST, ctx, tools)}
     assert names == {"fx_convert"}  # location grounded, company unresolved -> only fx remains
+
+
+def test_relevant_tools_excludes_entity_lookup_without_company_hint() -> None:
+    no_company = QuoteRequest(sum_insured=1_000, currency="EUR", address="8 bd du Port")
+    tools = [
+        ToolSpec("geocode_address", "g"),
+        ToolSpec("lookup_company", "c"),
+        ToolSpec("lookup_lei", "l"),
+        ToolSpec("fx_convert", "f"),
+    ]
+    names = {t.name for t in relevant_tools(no_company, QuoteContext(), tools)}
+    assert names == {"geocode_address", "fx_convert"}  # no company hint -> no company/LEI lookup

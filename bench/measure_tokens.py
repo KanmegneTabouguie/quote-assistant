@@ -22,7 +22,7 @@ import sys
 import tiktoken
 
 from quote_assistant.application.ports import ToolSpec
-from quote_assistant.domain.models import GROUNDED_FIELDS, Citation, QuoteContext
+from quote_assistant.domain.models import GROUNDED_FIELDS, Citation, QuoteContext, QuoteRequest
 from quote_assistant.infrastructure.clock import SystemClock
 from quote_assistant.infrastructure.litellm_llm import TOOL_FIELD, action_tool_schema, relevant_tools
 from quote_assistant.infrastructure.mcp_tools import McpToolPort
@@ -71,10 +71,11 @@ def measure_schema(specs: list[ToolSpec]) -> None:
     print("### Per-turn shrink as fields get grounded (optimized)\n")
     print("| Grounded fields | Tools offered | Tokens |")
     print("|----------------:|--------------:|-------:|")
+    request = QuoteRequest(sum_insured=1_000, currency="USD", company_or_siren="ACME", address="Paris")
     grounded: list[str] = []
     for i in range(len(GROUNDED_FIELDS) + 1):
         ctx = _ctx_with(grounded)
-        offered = relevant_tools(ctx, core)
+        offered = relevant_tools(request, ctx, core)
         print(f"| {i} | {len(offered)} | {toks(action_tool_schema(offered))} |")
         if i < len(GROUNDED_FIELDS):
             grounded.append(GROUNDED_FIELDS[i])
@@ -104,7 +105,6 @@ class _Recorder:
 
 def measure_run() -> None:
     from quote_assistant.app import build_orchestrator
-    from quote_assistant.domain.models import QuoteRequest
     from quote_assistant.infrastructure.settings import load_settings
 
     cfg = load_settings()
