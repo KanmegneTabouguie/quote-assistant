@@ -55,6 +55,10 @@ uv run --extra ui streamlit run streamlit_app.py
   [architecture](docs/architecture.md) ([fr](docs/architecture.fr.md)) ·
   [stories](docs/stories.md) ([fr](docs/stories.fr.md))
 
+- **Evaluation** — offline eval harness scored over a 12-case dataset (grounding, structured
+  validity, unresolved honesty, prompt-injection resistance, budget), in the CI gate:
+  `tests/test_eval.py` (`uv run pytest tests/test_eval.py -s` prints the scorecard). Model-quality
+  metrics (tool-selection accuracy, zero/few-shot) need a real model and are online/local.
 - **FinOps** — measured token cost per quote: [bench/TOKENS.md](bench/TOKENS.md)
   (`uv run python bench/measure_tokens.py`).
 
