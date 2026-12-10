@@ -18,6 +18,7 @@ roadmap; #1 (`underwriting-data-tools`) built the tools it consumes.
 - [Prompt injection & untrusted content](concepts/prompt-injection-and-untrusted-content.md) — the observations boundary
 - [LiteLLM gateway & FinOps](concepts/litellm-gateway-and-finops.md) — aliases, token budget, model choice
 - [Agent evaluation design](concepts/agent-evaluation-design.md) — benchmark vs protocol, outcome verification
+- [Framework selection](concepts/framework-selection.md) — the layered rubric + roadmap mapping (justified, not default)
 
 **Transversal concepts reused from Project #1** (not duplicated):
 [uv & pyproject](https://github.com/KanmegneTabouguie/underwriting-data-tools/blob/main/docs/learning/concepts/uv-and-pyproject.md) ·
