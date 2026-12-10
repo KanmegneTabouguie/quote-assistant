@@ -53,7 +53,9 @@ uv run --extra ui streamlit run streamlit_app.py
 
 - [project-brief](docs/project-brief.md) · [prd](docs/prd.md) ([fr](docs/prd.fr.md)) ·
   [architecture](docs/architecture.md) ([fr](docs/architecture.fr.md)) ·
-  [stories](docs/stories.md) ([fr](docs/stories.fr.md))
+  [stories](docs/stories.md) ([fr](docs/stories.fr.md)) · [adr](docs/adr/)
+- **Learning** — [docs/learning](docs/learning/index.md): concepts (MCP client, agent loop,
+  grounding, injection boundary, FinOps, evaluation design) + mission records + exercises.
 
 - **Evaluation** — a declarative benchmark ([evals/scenarios.yaml](evals/scenarios.yaml)) separated
   from the protocol ([evals/thresholds.yaml](evals/thresholds.yaml)). The scorer verifies the
