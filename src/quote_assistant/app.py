@@ -33,4 +33,5 @@ def run_quote(request: QuoteRequest, settings: Settings | None = None) -> tuple[
         ctx = build_orchestrator(cfg, tools, trace).run(request)
     finally:
         tools.close()
+        trace.flush()
     return ctx, render_summary(ctx)
