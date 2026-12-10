@@ -25,6 +25,13 @@ _SYSTEM = (
     "When no field in 'Still to ground' remains, call the 'finish' tool."
 )
 
+# A worked example appended to the system prompt in the few-shot variant (used by the online eval).
+_FEWSHOT = (
+    "\n\nExample. Given 'Still to ground: [\"location\", \"company\"]' and an address and a company "
+    "name, call geocode_address with the address, then lookup_company with the name, then once "
+    "'Still to ground' is empty call finish. Pick one tool per step, matching a still-missing field."
+)
+
 
 def _trim(schema: dict[str, Any] | None) -> dict[str, Any]:
     """Keep only what the model needs to produce valid args: property names, type/enum, required.
@@ -71,10 +78,13 @@ def action_tool_schema(tools: list[ToolSpec]) -> list[dict[str, Any]]:
     return schema
 
 
-def build_messages(request: QuoteRequest, context: QuoteContext, tools: list[ToolSpec]) -> list[dict[str, str]]:
+def build_messages(
+    request: QuoteRequest, context: QuoteContext, tools: list[ToolSpec], few_shot: bool = False
+) -> list[dict[str, str]]:
     grounded = sorted(context.citations.keys())
     unresolved = sorted(context.unresolved)
     missing = [f for f in GROUNDED_FIELDS if f not in context.citations and f not in context.unresolved]
+    system = _SYSTEM + _FEWSHOT if few_shot else _SYSTEM
     user = (
         f"Quote request: sum_insured={request.sum_insured} {request.currency}; "
         f"address={request.address!r}; company_or_siren={request.company_or_siren!r}.\n"
@@ -84,7 +94,7 @@ def build_messages(request: QuoteRequest, context: QuoteContext, tools: list[Too
         f"Available tools: {[s.name for s in tools]}.\n"
         "Call one tool to ground a field in 'Still to ground', or call finish if none remain."
     )
-    return [{"role": "system", "content": _SYSTEM}, {"role": "user", "content": user}]
+    return [{"role": "system", "content": system}, {"role": "user", "content": user}]
 
 
 def parse_response(resp: Any) -> tuple[PlannedAction, LlmUsage]:
@@ -107,6 +117,7 @@ class LiteLLMLlm:
     model_tier: str = "tier-standard"
     base_url: str | None = None
     api_key: str | None = None
+    few_shot: bool = False
 
     def plan_next(
         self, request: QuoteRequest, context: QuoteContext, tools: list[ToolSpec]
@@ -119,7 +130,7 @@ class LiteLLMLlm:
         offered = relevant_tools(context, tools)
         resp = litellm.completion(
             model=model,
-            messages=build_messages(request, context, offered),
+            messages=build_messages(request, context, offered, few_shot=self.few_shot),
             tools=action_tool_schema(offered),
             tool_choice="required",
             api_base=self.base_url,
