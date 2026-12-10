@@ -26,3 +26,9 @@ def test_error_result_defaults_source_to_tool_name() -> None:
     assert r.source == "geocode_address"
     assert r.fetched_at == NOW
     assert r.data == {}
+
+
+def test_error_code_is_captured() -> None:
+    r = to_tool_result("geocode_address", None, is_error=True, now=NOW, error="invalid_input")
+    assert r.ok is False
+    assert r.error == "invalid_input"

@@ -45,7 +45,7 @@ class AssembleQuoteContext:
                 break
 
             result = self.tools.call(action.call.tool, action.call.args)
-            self.trace.event("tool", tool=result.name, ok=result.ok, source=result.source)
+            self.trace.event("tool", tool=result.name, ok=result.ok, source=result.source, error=result.error)
             observe(builder, result)
 
         # Deterministic screening stage (always runs, alert-not-decision).

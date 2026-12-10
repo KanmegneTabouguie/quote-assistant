@@ -30,7 +30,13 @@ def _parse_dt(value: object, default: datetime) -> datetime:
     return default
 
 
-def to_tool_result(name: str, structured: dict[str, object] | None, is_error: bool, now: datetime) -> ToolResult:
+def to_tool_result(
+    name: str,
+    structured: dict[str, object] | None,
+    is_error: bool,
+    now: datetime,
+    error: str | None = None,
+) -> ToolResult:
     data = structured or {}
     source = data.get("source")
     return ToolResult(
@@ -39,7 +45,17 @@ def to_tool_result(name: str, structured: dict[str, object] | None, is_error: bo
         data=data,
         source=source if isinstance(source, str) else name,
         fetched_at=_parse_dt(data.get("fetched_at"), now),
+        error=error,
     )
+
+
+def _error_code(result: Any) -> str | None:
+    # #1 returns its error code as the result content text (e.g. "invalid_input", "not_found").
+    for block in getattr(result, "content", None) or []:
+        text = getattr(block, "text", None)
+        if isinstance(text, str) and text:
+            return text
+    return None
 
 
 class McpToolPort:
@@ -76,7 +92,8 @@ class McpToolPort:
                     result = await client.call_tool(name, args)
                     structured = getattr(result, "structured_content", None)
                     is_error = bool(getattr(result, "is_error", False))
-                    fut.set_result(to_tool_result(name, structured, is_error, self._clock.now()))
+                    error = _error_code(result) if is_error else None
+                    fut.set_result(to_tool_result(name, structured, is_error, self._clock.now(), error=error))
                 except Exception as exc:  # surface tool/transport errors to the caller
                     fut.set_exception(exc)
 

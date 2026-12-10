@@ -65,7 +65,7 @@ class LangGraphOrchestrator:
         action = state["action"]
         assert action is not None and action.call is not None  # guaranteed by _route
         result = self.tools.call(action.call.tool, action.call.args)
-        self.trace.event("tool", tool=result.name, ok=result.ok, source=result.source)
+        self.trace.event("tool", tool=result.name, ok=result.ok, source=result.source, error=result.error)
         observe(state["builder"], result)
         return {}
 

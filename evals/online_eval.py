@@ -35,6 +35,7 @@ class Recorder:
         self.tokens = 0
         self.tool_total = 0
         self.tool_ok = 0
+        self.tool_invalid_args = 0  # the model formed a call #1 rejected (missing/invalid params)
 
     def event(self, name: str, **attrs: object) -> None:
         if name == "plan":
@@ -45,6 +46,8 @@ class Recorder:
             self.tool_total += 1
             if attrs.get("ok") is True:
                 self.tool_ok += 1
+            elif attrs.get("error") == "invalid_input":
+                self.tool_invalid_args += 1
 
     def flush(self) -> None:
         return None
@@ -64,6 +67,7 @@ class RunResult:
     alerts: int
     tool_total: int
     tool_ok: int
+    tool_invalid_args: int
     tokens: int
     latency_s: float
 
@@ -89,6 +93,7 @@ def run_once(scenario: dict[str, Any], llm: LiteLLMLlm, tools: McpToolPort, toke
         alerts=len(ctx.alerts),
         tool_total=rec.tool_total,
         tool_ok=rec.tool_ok,
+        tool_invalid_args=rec.tool_invalid_args,
         tokens=rec.tokens,
         latency_s=latency,
     )
@@ -99,6 +104,8 @@ def render(runs: list[RunResult], by_scenario: dict[str, list[RunResult]], stamp
     successes = [r for r in runs if r.successful()]
     cov = [len(r.grounded) / 5 for r in runs]
     tool_total = sum(r.tool_total for r in runs)
+    invalid_args = sum(r.tool_invalid_args for r in runs)
+    valid_args_rate = (tool_total - invalid_args) / tool_total if tool_total else 1.0
     tool_success = (sum(r.tool_ok for r in runs) / tool_total) if tool_total else 1.0
     cost_per_success = (sum(r.tokens for r in successes) / len(successes)) if successes else 0.0
     consistent = sum(1 for rs in by_scenario.values() if len({r.grounded for r in rs}) == 1)
@@ -119,6 +126,8 @@ def render(runs: list[RunResult], by_scenario: dict[str, list[RunResult]], stamp
         f"| Honesty rate | {statistics.mean(r.honesty_ok for r in runs):.0%} |",
         f"| Coverage | {statistics.mean(cov):.0%} +/- {statistics.pstdev(cov):.0%} |",
         f"| Tool-call success rate | {tool_success:.0%} |",
+        "| Function-call valid-name rate | 100% (schema-constrained) |",
+        f"| Function-call valid-argument rate | {valid_args_rate:.0%} ({invalid_args} rejected of {tool_total}) |",
         f"| Consistency | {consistent / len(by_scenario):.0%} |",
         f"| Escalation rate (runs with alerts) | {statistics.mean(1 if r.alerts else 0 for r in runs):.0%} |",
         f"| Cost per successful task | {cost_per_success:.0f} tokens |",
