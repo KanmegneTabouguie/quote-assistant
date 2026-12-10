@@ -22,6 +22,7 @@ from quote_assistant.application.ports import (
     ToolSpec,
     TracePort,
 )
+from quote_assistant.application.screening import run_screening
 from quote_assistant.domain.grounding import QuoteContextBuilder
 from quote_assistant.domain.models import QuoteContext, QuoteRequest
 
@@ -87,4 +88,6 @@ class LangGraphOrchestrator:
             "action": None,
         }
         self._compile().invoke(state, config={"recursion_limit": self.recursion_limit})
+        # Deterministic screening stage (always runs, alert-not-decision).
+        run_screening(builder, self.tools, request, {s.name for s in self.tools.list_tools()})
         return builder.build()

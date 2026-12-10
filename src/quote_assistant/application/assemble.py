@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 from quote_assistant.application.observe import observe
 from quote_assistant.application.ports import ClockPort, LlmPort, ToolPort, TracePort
+from quote_assistant.application.screening import run_screening
 from quote_assistant.domain.grounding import QuoteContextBuilder
 from quote_assistant.domain.models import QuoteContext, QuoteRequest
 
@@ -43,4 +44,7 @@ class AssembleQuoteContext:
             self.trace.event("tool", tool=result.name, ok=result.ok, source=result.source)
             observe(builder, result)
 
+        # Deterministic screening stage (always runs, alert-not-decision).
+        run_screening(builder, self.tools, request, {s.name for s in specs})
+        self.trace.event("screening", done=True)
         return builder.build()
