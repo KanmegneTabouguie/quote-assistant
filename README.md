@@ -55,11 +55,14 @@ uv run --extra ui streamlit run streamlit_app.py
   [architecture](docs/architecture.md) ([fr](docs/architecture.fr.md)) ·
   [stories](docs/stories.md) ([fr](docs/stories.fr.md))
 
-- **Evaluation** — offline eval harness scored over a 12-case dataset (grounding, structured
-  validity, unresolved honesty, prompt-injection resistance, budget), in the CI gate:
-  `tests/test_eval.py` (`uv run pytest tests/test_eval.py -s` prints the scorecard). Model-quality
-  metrics (tool-selection coverage, zero-shot vs few-shot) need a real model: see the dated
-  [eval/RESULTS.md](eval/RESULTS.md) (`uv run python eval/online_eval.py`, local/opt-in).
+- **Evaluation** — a declarative benchmark ([evals/scenarios.yaml](evals/scenarios.yaml)) separated
+  from the protocol ([evals/thresholds.yaml](evals/thresholds.yaml)). The scorer verifies the
+  **actual outcome** (grounded values vs ground-truth SIREN/LEI/INSEE), not just that a citation
+  exists. Offline it is a CI hard gate (`tests/test_eval.py`: grounding, value-correctness, honesty,
+  injection, budget, tool-budget); `uv run pytest tests/test_eval.py -s` prints the scorecard.
+  Online (real model) measures value-correctness + operational metrics (tool-call success, cost per
+  successful task, escalation, consistency): see the dated [evals/RESULTS.md](evals/RESULTS.md)
+  (`uv run python -m evals.online_eval`, local/opt-in).
 - **FinOps** — measured token cost per quote: [bench/TOKENS.md](bench/TOKENS.md)
   (`uv run python bench/measure_tokens.py`).
 

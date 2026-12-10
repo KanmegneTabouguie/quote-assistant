@@ -20,6 +20,7 @@ dev = [
     "ruff>=0.6",
     "mypy>=1.11",
     "tiktoken>=0.7",
+    "pyyaml>=6",
 ]
 
 [build-system]
@@ -47,7 +48,7 @@ module = ["langgraph.*", "litellm", "litellm.*", "langfuse", "langfuse.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
-pythonpath = ["src"]
+pythonpath = ["src", "."]
 testpaths = ["tests"]
 markers = ["online: hits live services (#1 MCP server / LiteLLM); opt-in, skipped by default"]
 addopts = "-m 'not online'"

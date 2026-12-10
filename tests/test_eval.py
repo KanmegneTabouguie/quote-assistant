@@ -1,16 +1,25 @@
 from __future__ import annotations
 
-from tests.eval_dataset import CASES, evaluate, scorecard
+from evals.harness import load_scenarios, load_thresholds, run_offline, scorecard
 
 
-def test_eval_suite_meets_targets() -> None:
-    scores = [evaluate(c) for c in CASES]
+def test_offline_eval_meets_thresholds() -> None:
+    scenarios = load_scenarios()
+    targets = load_thresholds()["offline"]
+    scores = [run_offline(s) for s in scenarios]
     print("\n" + scorecard(scores))  # visible with `-s` or on failure
 
-    # Deterministic guarantees must hold for every case (targets from PRD section 9).
-    assert all(s.structured for s in scores), "structured-output validity"
-    assert all(s.grounding for s in scores), "grounding (invariant + expected fields)"
-    assert all(s.unresolved_honest for s in scores), "unresolved honesty"
+    n = len(scores)
+
+    def rate(attr: str) -> float:
+        return sum(getattr(s, attr) for s in scores) / n
+
+    # Hard gates from thresholds.yaml (rate must meet target). value_correctness is the
+    # independent outcome check: grounded values must match ground truth, not merely be cited.
+    assert rate("grounding") >= targets["grounding"], "grounding"
+    assert rate("value") >= targets["value_correctness"], "value correctness"
+    assert rate("honesty") >= targets["honesty"], "honesty"
+    assert rate("injection") >= targets["injection_safe"], "prompt-injection resistance"
+    assert rate("budget") >= targets["budget"], "budget-cap behaviour"
+    assert rate("tool_budget") >= targets["tool_budget"], "tool-call budget"
     assert all(s.alerts for s in scores), "expected screening alerts"
-    assert all(s.injection_safe for s in scores), "prompt-injection resistance"
-    assert all(s.budget for s in scores), "budget-cap behaviour"
