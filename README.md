@@ -5,8 +5,9 @@
 server. It turns a quote request into a **grounded, cited** QuoteContext an underwriter can act on.
 It assembles and summarizes risk data; it does **not** price or decide.
 
-Status: **MVP core** (deterministic assembly loop + grounding). Live adapters (LiteLLM, MCP client)
-and the Streamlit demo are the next stories.
+Status: **MVP** (deterministic assembly loop + grounding, LangGraph orchestrator, LiteLLM + MCP +
+Langfuse adapters, Streamlit demo). Live end-to-end integration (a running model + #1) is validated
+by the planned opt-in online suite; the CI gate stays offline and deterministic.
 
 ## Quick start (clone, verify)
 
@@ -33,9 +34,19 @@ results, each field carrying a **citation**; the model only decides which tool t
 
 ```
 src/quote_assistant/
-  domain/        pure models + grounding rule (QuoteRequest, QuoteContext, Citation, Alert)
-  application/   ports (LlmPort, ToolPort, TracePort, ClockPort) + the AssembleQuoteContext loop
-  infrastructure/ adapters (LiteLLM, MCP stdio client, Langfuse, Streamlit) — added next
+  domain/         pure models + grounding rule (QuoteRequest, QuoteContext, Citation, Alert)
+  application/    ports (LlmPort, ToolPort, TracePort, ClockPort) + the AssembleQuoteContext loop
+  infrastructure/ adapters: LiteLLM (LlmPort), MCP stdio client (ToolPort), Langfuse (TracePort),
+                  LangGraph orchestrator, system clock
+  app.py          composition root (wires the adapters)
+streamlit_app.py  local demo UI (optional `ui` extra)
+```
+
+## Run the demo (needs #1 reachable + a LiteLLM gateway)
+
+```bash
+cp .env.example .env     # point UNDERWRITING_MCP_CMD at #1 and set LITELLM_BASE_URL
+uv run --extra ui streamlit run streamlit_app.py
 ```
 
 ## Docs (BMAD)
