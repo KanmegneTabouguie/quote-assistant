@@ -55,6 +55,23 @@ def test_mcp_live_lists_and_calls_tools() -> None:
 
 
 @requires_mcp
+def test_mcp_live_upstream_schemas() -> None:
+    """Hit real public upstreams to catch schema/behaviour drift (the point of the nightly run)."""
+    tools = McpToolPort(_MCP_CMD.split(), SystemClock())  # type: ignore[union-attr]
+    tools.connect()
+    try:
+        fx = tools.call("fx_convert", {"amount": 100, "from_ccy": "EUR", "to_ccy": "USD"})
+        assert fx.ok is True, fx.error
+        assert isinstance(fx.data.get("rate"), (int, float)) and float(fx.data["rate"]) > 0  # type: ignore[arg-type]
+
+        geo = tools.call("geocode_address", {"query": "8 boulevard du Port 95000"})
+        assert geo.ok is True, geo.error
+        assert isinstance(geo.data.get("insee"), str)
+    finally:
+        tools.close()
+
+
+@requires_mcp
 @requires_llm
 def test_agent_live_end_to_end() -> None:
     from quote_assistant.app import run_quote

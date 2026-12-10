@@ -1,0 +1,34 @@
+name: Online (nightly)
+
+# Opt-in live suite: spawns Project #1 and hits its real public upstreams (BAN, Frankfurter, ...)
+# to catch schema/behaviour drift. Runs nightly and on demand, never on push/PR, so it never
+# blocks development. The LLM path needs a reachable LiteLLM gateway (not available on cloud
+# runners), so the agent-live test skips here and is run locally.
+
+on:
+  schedule:
+    - cron: "0 3 * * *" # 03:00 UTC daily
+  workflow_dispatch: {}
+
+jobs:
+  online:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Clone Project #1 (underwriting-data-tools)
+        run: git clone --depth 1 https://github.com/KanmegneTabouguie/underwriting-data-tools.git ../underwriting-data-tools
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+
+      - name: Install #2 and #1
+        run: |
+          uv sync --locked
+          uv sync --directory ../underwriting-data-tools
+
+      - name: Run online suite (MCP + live upstreams)
+        env:
+          UNDERWRITING_MCP_CMD: "uv run --directory ../underwriting-data-tools underwriting-tools"
+        run: uv run pytest -m online -v
