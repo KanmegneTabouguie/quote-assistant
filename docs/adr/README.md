@@ -15,3 +15,4 @@ during implementation. Written as they are implemented.
 | AD-0007 | Budget-guard node + bounded loop | Accepted (in `assemble.py` / `graph.py`) |
 | AD-0008 | Offline-deterministic eval | Accepted (in `tests/`) |
 | [AD-0009](0009-prompt-versioning-in-git.md) | Prompts code-versioned in git; traces tagged with the prompt version | Accepted |
+| [AD-0010](0010-deterministic-temperature.md) | Deterministic tool selection (temperature = 0) | Accepted |

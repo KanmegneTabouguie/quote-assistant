@@ -137,6 +137,8 @@ class LiteLLMLlm:
     base_url: str | None = None
     api_key: str | None = None
     few_shot: bool = False
+    # Deterministic tool selection: an underwriting agent should be reproducible, not sampled.
+    temperature: float = 0.0
 
     def prompt_identity(self) -> dict[str, object]:
         text = _SYSTEM + (_FEWSHOT if self.few_shot else "")
@@ -156,6 +158,7 @@ class LiteLLMLlm:
             messages=build_messages(request, context, offered, few_shot=self.few_shot),
             tools=action_tool_schema(offered),
             tool_choice="required",
+            temperature=self.temperature,
             api_base=self.base_url,
             api_key=self.api_key or "sk-noop",
         )

@@ -27,6 +27,12 @@ def test_prompt_identity_changes_with_few_shot() -> None:
     assert zero["prompt_hash"] != few["prompt_hash"]  # a prompt change changes the hash
 
 
+def test_temperature_defaults_to_zero() -> None:
+    from quote_assistant.infrastructure.litellm_llm import LiteLLMLlm
+
+    assert LiteLLMLlm().temperature == 0.0  # deterministic tool selection by default
+
+
 def test_schema_includes_finish_and_tools() -> None:
     names = [t["function"]["name"] for t in action_tool_schema(SPECS)]
     assert "finish" in names
