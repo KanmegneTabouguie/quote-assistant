@@ -9,6 +9,15 @@ Status: **MVP** (deterministic assembly loop + grounding, LangGraph orchestrator
 Langfuse adapters, Streamlit demo). Live end-to-end integration (a running model + #1) is validated
 by the planned opt-in online suite; the CI gate stays offline and deterministic.
 
+## System design
+
+![quote-assistant system design](docs/architecture.png)
+
+**Hexagonal**: the domain and the `AssembleQuoteContext` use-case are pure and depend only on
+**ports** (`LlmPort`, `ToolPort`, `TracePort`, `ClockPort`); LangGraph, LiteLLM, the MCP client and
+Langfuse are **adapters**. Full view: [docs/architecture.md](docs/architecture.md). Regenerate the
+diagram: `uv run --with diagrams python docs/architecture_diagram.py` (needs graphviz `dot`).
+
 ## Proof (real runs)
 
 A live quote, assembled from real public sources, every field **cited** with its source and
