@@ -1,4 +1,4 @@
-# AD-0005 — Untrusted-content boundary (observations channel)
+# AD-0005: Untrusted-content boundary (observations channel)
 
 - **Status:** Accepted (2026-12-10) · implemented in `application/observe.py` + `infrastructure/litellm_llm.py`
 - **Relates to:** AD-0002 (deterministic grounding), AD-0004 (forced schema), governance (§8)

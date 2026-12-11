@@ -1,4 +1,4 @@
-# AD-0001 — LangGraph for the orchestration loop
+# AD-0001: LangGraph for the orchestration loop
 
 - **Status:** Accepted (2026-12-10)
 - **Relates to:** AD-0002 (deterministic grounding), AD-0005 (untrusted-content boundary),

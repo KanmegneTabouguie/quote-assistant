@@ -1,4 +1,4 @@
-# MISSION-001 — Tutorial (reproduce it)
+# MISSION-001: Tutorial (reproduce it)
 
 From a clean machine with Python 3.12 + uv.
 
@@ -12,10 +12,10 @@ uv run ruff check . && uv run mypy
 ```
 
 ## 2. Understand the layers
-- `domain/` — `QuoteRequest`, `QuoteContext`, `Citation`, `Alert`, the grounding rule. Pure.
-- `application/` — ports (`LlmPort`, `ToolPort`, `TracePort`, `ClockPort`) + the loop
+- `domain/`: `QuoteRequest`, `QuoteContext`, `Citation`, `Alert`, the grounding rule. Pure.
+- `application/`: ports (`LlmPort`, `ToolPort`, `TracePort`, `ClockPort`) + the loop
   (`assemble.py`) + `observe.py` (maps a tool result to a cited field) + `screening.py` + `summary.py`.
-- `infrastructure/` — adapters: `mcp_tools.py` (MCP client), `litellm_llm.py` (model),
+- `infrastructure/`: adapters: `mcp_tools.py` (MCP client), `litellm_llm.py` (model),
   `graph.py` (LangGraph), `langfuse_trace.py`, `clock.py`. `app.py` wires them.
 
 ## 3. Run it live (needs #1 reachable + a LiteLLM gateway)
@@ -33,7 +33,7 @@ LITELLM_BASE_URL=... LITELLM_API_KEY=... \
 
 ## 4. Read the trace
 Every field in the output carries a citation (tool + source + fetched_at); ungrounded fields are in
-`unresolved`. The model only chose the tools — the values come straight from the tool results.
+`unresolved`. The model only chose the tools; the values come straight from the tool results.
 
 ## Common mistakes
 - Running `uv run underwriting-tools` (the #1 server) directly and expecting output: it **waits on

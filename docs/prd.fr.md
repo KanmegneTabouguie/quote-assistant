@@ -1,4 +1,4 @@
-# PRD — Quote Assistant (premier agent à tool-calling)
+# PRD : Quote Assistant (premier agent à tool-calling)
 
 - **Rôle BMAD :** Product Manager (PRD)
 - **Projet :** #2 (Niveau 0 Fondations) · **Type :** mono-agent
@@ -116,7 +116,7 @@ Cibles **provisoires** (confirmées/réajustées en Architecture).
 | NFR7 (qualité) | Architecture hexagonale, typée, lintée, `mypy --strict`, tests offline | barrière CI verte |
 | NFR8 (reproductibilité) | Éval offline déterministe (résultats d'outils enregistrés) ; éval online opt-in | jeu d'éval ~12 cas (§9) |
 
-## 8. Gouvernance — l'AI Act s'applique ici (pas à #1)
+## 8. Gouvernance : l'AI Act s'applique ici (pas à #1)
 
 Contrairement à #1 (une couche d'outils sans IA), #2 **est un système d'IA** qui assiste un
 processus de souscription.

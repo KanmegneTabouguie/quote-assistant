@@ -1,4 +1,4 @@
-# Concept — Prompt injection & the untrusted-content boundary
+# Concept: Prompt injection & the untrusted-content boundary
 
 **Where in the code:** `application/observe.py`, `infrastructure/litellm_llm.py::build_messages` · ADR-0005.
 
@@ -12,7 +12,7 @@ this is a real threat, not a hypothetical.
 Tool output is treated as **data, never as instructions**:
 - `observe()` puts untrusted free-text **inside** `Alert` objects (data), never in a prompt.
 - the Plan prompt (`build_messages`) sends the model **only field names** (grounded / unresolved /
-  still-to-ground) + the request — **never** raw tool text, alert details or prior payloads.
+  still-to-ground) + the request, **never** raw tool text, alert details or prior payloads.
 
 A test (`test_messages_never_include_raw_tool_text`) asserts a poisoned string never appears in the
 messages sent to the model. The eval has an `injection` scenario that checks the payload stays

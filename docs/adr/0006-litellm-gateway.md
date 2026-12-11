@@ -1,4 +1,4 @@
-# AD-0006 — LiteLLM gateway (EU) for model access
+# AD-0006: LiteLLM gateway (EU) for model access
 
 - **Status:** Accepted (2026-12-10) · implemented in `infrastructure/litellm_llm.py`
 - **Relates to:** AD-0004 (forced schema), FinOps (PRD §9), governance (§8)

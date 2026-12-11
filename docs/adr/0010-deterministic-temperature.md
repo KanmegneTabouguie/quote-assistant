@@ -1,4 +1,4 @@
-# AD-0010 — Deterministic tool selection (temperature = 0)
+# AD-0010: Deterministic tool selection (temperature = 0)
 
 - **Status:** Accepted (2026-12-10) · implemented in `infrastructure/litellm_llm.py`
 - **Relates to:** AD-0004 (forced schema for tool decisions), AD-0008 (offline eval), the online eval

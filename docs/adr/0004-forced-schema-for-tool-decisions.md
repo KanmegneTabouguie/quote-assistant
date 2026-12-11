@@ -1,4 +1,4 @@
-# AD-0004 — Forced schema only for the model's tool-call decisions
+# AD-0004: Forced schema only for the model's tool-call decisions
 
 - **Status:** Accepted (2026-12-10) · implemented in `infrastructure/litellm_llm.py`
 - **Relates to:** AD-0002 (deterministic grounding), AD-0005 (untrusted-content boundary)
@@ -21,7 +21,7 @@ or done). The model never emits the `QuoteContext`; the deterministic code assem
 - **No free-text parsing.** The action is a validated function call, not prose to regex.
 - **Bounded choices.** `tool_choice="required"` means every step is a concrete action or `finish`;
   there is no "chatty" non-action turn.
-- **Clear separation.** Forced schema for *deciding*, deterministic code for *assembling* — the two
+- **Clear separation.** Forced schema for *deciding*, deterministic code for *assembling*; the two
   halves of AD-0002 stay distinct and each is testable.
 
 ## Consequences

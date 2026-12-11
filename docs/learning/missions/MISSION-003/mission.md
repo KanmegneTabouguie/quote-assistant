@@ -1,4 +1,4 @@
-# MISSION-003 — Model & prompt decisions (benchmark-justified)
+# MISSION-003: Model & prompt decisions (benchmark-justified)
 
 - **Mode:** Guidé (decisions) · **Concept:** [LiteLLM & FinOps](../../concepts/litellm-gateway-and-finops.md), [agent-evaluation-design](../../concepts/agent-evaluation-design.md)
 
@@ -17,7 +17,7 @@ Make the model and prompt choices **evidence-based and reproducible**, not defau
   on cost. Recorded in `evals/RESULTS.md`.
 
 ## The honest engineering lesson
-"It gives a good result" is not, alone, a reason to choose something — the plain loop and LangGraph
+"It gives a good result" is not, alone, a reason to choose something; the plain loop and LangGraph
 both work. Decisions are made on **criteria** (guarantee, cost, reproducibility, project goal) with
 **evidence**, and **YAGNI is the default** with labelled, justified exceptions. The one deliberate
 over-investment (LangGraph) is labelled as learning/roadmap, with the simpler alternative kept as

@@ -1,4 +1,4 @@
-# MISSION-001 — Build the tool-calling agent MVP
+# MISSION-001: Build the tool-calling agent MVP
 
 - **Mode:** Autonome · **Deliverables:** [tutorial](tutorial.md) · [exercises](exercises.md) · decisions → [ADRs](../../../adr/)
 - **Concepts:** [MCP client](../../concepts/mcp-client-and-tool-calling.md) · [agent loop](../../concepts/langgraph-and-the-agent-loop.md) · [grounding](../../concepts/grounding-and-deterministic-assembly.md) · [injection boundary](../../concepts/prompt-injection-and-untrusted-content.md) · [LiteLLM/FinOps](../../concepts/litellm-gateway-and-finops.md)
@@ -7,7 +7,7 @@
 Build the first tool-calling agent: given a quote request, call #1's MCP tools, assemble a
 **grounded, cited** QuoteContext, and summarize it. No pricing, no decision, read-only.
 
-## Acceptance criteria — all met
+## Acceptance criteria: all met
 - [x] Hexagonal layout (domain/application/infrastructure); `ruff` + `mypy --strict` + `pytest` green.
 - [x] MCP stdio client (`ToolPort`) spawns #1, discovers the 8 tools, calls them (async-to-sync bridge).
 - [x] Tool-calling loop (plain `AssembleQuoteContext` + a LangGraph adapter proven equivalent).

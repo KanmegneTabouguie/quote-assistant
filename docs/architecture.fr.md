@@ -1,4 +1,4 @@
-# Architecture — Quote Assistant (#2)
+# Architecture : Quote Assistant (#2)
 
 - **Rôle BMAD :** Architect (HLD + décisions clés)
 - **Projet :** #2 (Niveau 0 Fondations) · mono-agent · consomme #1

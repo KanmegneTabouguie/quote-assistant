@@ -1,4 +1,4 @@
-# Concept — LiteLLM gateway & FinOps
+# Concept: LiteLLM gateway & FinOps
 
 **Where in the code:** `infrastructure/litellm_llm.py`, `application/assemble.py` (budget guard) · ADR-0006, AD-0007, AD-0010.
 
@@ -21,7 +21,7 @@ all fields under budget (was capped at 2/5 before).
 
 ## Choosing the model (the honest part)
 The default is `tier-premium` (Sonnet) for an **operational reason** (available Anthropic credit),
-**validated on our domain benchmark** (value-correctness/required/honesty/consistency all 100%) —
+**validated on our domain benchmark** (value-correctness/required/honesty/consistency all 100%),
 not a leaderboard. `tier-standard` also passes, cheaper/faster, kept as the fallback. The point:
 **justify the model on *your* benchmark**, and make the trade-off explicit.
 

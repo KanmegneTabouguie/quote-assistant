@@ -1,11 +1,11 @@
-# Concept — MCP client & tool calling
+# Concept: MCP client & tool calling
 
 **Where in the code:** `src/quote_assistant/infrastructure/mcp_tools.py` · ADR-0003.
 
 ## The idea
 An **MCP server** (Project #1) exposes tools; an **MCP client** (this agent) connects to it and
 calls them. Over the **stdio** transport, the client *launches the server as a subprocess* and
-talks JSON-RPC over its stdin/stdout — there is no network endpoint, so **no API key** (identity is
+talks JSON-RPC over its stdin/stdout; there is no network endpoint, so **no API key** (identity is
 the local OS user). Contrast with an HTTP/SSE MCP transport, which would need auth.
 
 ## What you have to know
@@ -16,7 +16,7 @@ the local OS user). Contrast with an HTTP/SSE MCP transport, which would need au
 - **Async-to-sync bridge:** the `mcp` SDK is async and *task-affine* (anyio cancel scopes must be
   opened and closed in the **same** task). So the adapter runs the whole session in **one** task on
   a private event loop in a background thread, serving a command queue. Opening/closing the client
-  in different tasks raises "cancel scope in a different task" — the bug we hit and fixed.
+  in different tasks raises "cancel scope in a different task", the bug we hit and fixed.
 
 ## Why it matters
 Consuming #1 over the protocol (not importing its code) gives reuse, isolation, and the same

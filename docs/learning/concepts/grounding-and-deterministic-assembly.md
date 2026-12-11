@@ -1,4 +1,4 @@
-# Concept — Grounding & deterministic assembly
+# Concept: Grounding & deterministic assembly
 
 **Where in the code:** `domain/grounding.py`, `application/observe.py`, `application/summary.py` · ADR-0002.
 
@@ -21,7 +21,7 @@ and makes the guarantee impossible to violate.
 
 ## How it is verified
 The eval (MISSION-002) checks not just that a field is *cited* but that its **value matches ground
-truth** (real SIREN/LEI/INSEE) — so grounding the *wrong* entity fails too.
+truth** (real SIREN/LEI/INSEE), so grounding the *wrong* entity fails too.
 
 ## The lesson
 Put the **business rule** (what counts as grounded) in code you own; let the framework do the

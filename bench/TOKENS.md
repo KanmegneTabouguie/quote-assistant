@@ -1,4 +1,4 @@
-# FinOps — token cost of a quote
+# FinOps: token cost of a quote
 
 Measured with `tiktoken` `o200k_base` (a GPT-4o/4.1 proxy; Claude differs by a few percent).
 Reproduce: `uv run python bench/measure_tokens.py` (schema payload needs #1; the end-to-end run also

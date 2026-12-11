@@ -1,9 +1,9 @@
-# MISSION-002 — Tutorial (reproduce it)
+# MISSION-002: Tutorial (reproduce it)
 
 ## 1. Read the benchmark and the protocol
-- `evals/scenarios.yaml` — the *what*: each scenario has a `request`, an `environment` (canned tool
+- `evals/scenarios.yaml`: the *what*: each scenario has a `request`, an `environment` (canned tool
   results for offline), `expected` (grounded fields **and ground-truth `values`**), `constraints`.
-- `evals/thresholds.yaml` — the *how*: offline hard-gate targets; online reps/token-cap/model.
+- `evals/thresholds.yaml`: the *how*: offline hard-gate targets; online reps/token-cap/model.
 
 ## 2. Run the offline gate (deterministic, no keys)
 ```bash
@@ -31,6 +31,6 @@ operational metrics, and writes `evals/RESULTS.md` (dated, marked preliminary).
 5. Re-measure → 100%. The eval guided *and* proved the fix.
 
 ## Common mistakes
-- Checking only "is it cited?" — you must check the **value** against ground truth.
+- Checking only "is it cited?": you must check the **value** against ground truth.
 - One run, one easy case: no variance, no discrimination. Use reps + hard cases.
 - Running the online eval in cloud CI: the gateway is local → it can't. Keep online local/nightly.

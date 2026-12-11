@@ -1,4 +1,4 @@
-# Learning — quote-assistant (Project #2)
+# Learning: quote-assistant (Project #2)
 
 Execution-as-teaching knowledge base. Each mission builds something real **and** leaves docs so you
 can reproduce, explain and extend it without an agent. #2 is the first **tool-calling agent** of the
@@ -12,13 +12,13 @@ roadmap; #1 (`underwriting-data-tools`) built the tools it consumes.
 | [MISSION-003](missions/MISSION-003/mission.md) | Model & prompt decisions (Sonnet, temperature, versioning) | done (benchmark-justified) |
 
 ## Concepts (write-once, reused across missions)
-- [MCP client & tool calling](concepts/mcp-client-and-tool-calling.md) — stdio, discovery, async-to-sync bridge
-- [LangGraph & the agent loop](concepts/langgraph-and-the-agent-loop.md) — StateGraph vs plain loop, YAGNI
-- [Grounding & deterministic assembly](concepts/grounding-and-deterministic-assembly.md) — no-hallucination by construction
-- [Prompt injection & untrusted content](concepts/prompt-injection-and-untrusted-content.md) — the observations boundary
-- [LiteLLM gateway & FinOps](concepts/litellm-gateway-and-finops.md) — aliases, token budget, model choice
-- [Agent evaluation design](concepts/agent-evaluation-design.md) — benchmark vs protocol, outcome verification
-- [Framework selection](concepts/framework-selection.md) — the layered rubric + roadmap mapping (justified, not default)
+- [MCP client & tool calling](concepts/mcp-client-and-tool-calling.md): stdio, discovery, async-to-sync bridge
+- [LangGraph & the agent loop](concepts/langgraph-and-the-agent-loop.md): StateGraph vs plain loop, YAGNI
+- [Grounding & deterministic assembly](concepts/grounding-and-deterministic-assembly.md): no-hallucination by construction
+- [Prompt injection & untrusted content](concepts/prompt-injection-and-untrusted-content.md): the observations boundary
+- [LiteLLM gateway & FinOps](concepts/litellm-gateway-and-finops.md): aliases, token budget, model choice
+- [Agent evaluation design](concepts/agent-evaluation-design.md): benchmark vs protocol, outcome verification
+- [Framework selection](concepts/framework-selection.md): the layered rubric + roadmap mapping (justified, not default)
 
 **Transversal concepts reused from Project #1** (not duplicated):
 [uv & pyproject](https://github.com/KanmegneTabouguie/underwriting-data-tools/blob/main/docs/learning/concepts/uv-and-pyproject.md) ·

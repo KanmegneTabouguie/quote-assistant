@@ -1,4 +1,4 @@
-# AD-0003 — Consume #1 over the MCP protocol, not as a library
+# AD-0003: Consume #1 over the MCP protocol, not as a library
 
 - **Status:** Accepted (2026-12-10) · implemented in `infrastructure/mcp_tools.py`
 - **Relates to:** AD-0001 (orchestration), AD-0005 (untrusted-content boundary)

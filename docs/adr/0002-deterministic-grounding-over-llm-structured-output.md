@@ -1,4 +1,4 @@
-# AD-0002 — Deterministic grounding, not LLM-emitted structured output
+# AD-0002: Deterministic grounding, not LLM-emitted structured output
 
 - **Status:** Accepted (2026-12-10)
 - **Relates to:** AD-0001 (LangGraph orchestration), AD-0004 (forced schema for tool-call

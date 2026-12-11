@@ -1,4 +1,4 @@
-# AD-0009 — Prompts code-versioned in git, traces tagged with the prompt version
+# AD-0009: Prompts code-versioned in git, traces tagged with the prompt version
 
 - **Status:** Accepted (2026-12-10) · implemented in `infrastructure/litellm_llm.py` + the orchestrators
 - **Relates to:** AD-0005 (untrusted-content boundary), AD-0006 (LiteLLM gateway), governance (§8)

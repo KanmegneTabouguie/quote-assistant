@@ -16,7 +16,7 @@ timestamp (BAN, recherche-entreprises, Open-Meteo, Frankfurter):
 
 ![Streamlit: a grounded, cited QuoteContext from live sources](blog/public/proof/streamlit.png)
 
-Measured token cost (`tiktoken o200k_base`) — the optimization more than halved cost and let the
+Measured token cost (`tiktoken o200k_base`): the optimization more than halved cost and let the
 agent finish 5/5 fields within budget instead of stalling at 2/5:
 
 ![Token cost before/after, and per-tool minimization](blog/public/proof/tokens-card.png)
@@ -70,10 +70,10 @@ uv run --extra ui streamlit run streamlit_app.py
 - [project-brief](docs/project-brief.md) · [prd](docs/prd.md) ([fr](docs/prd.fr.md)) ·
   [architecture](docs/architecture.md) ([fr](docs/architecture.fr.md)) ·
   [stories](docs/stories.md) ([fr](docs/stories.fr.md)) · [adr](docs/adr/)
-- **Learning** — [docs/learning](docs/learning/index.md): concepts (MCP client, agent loop,
+- **Learning**: [docs/learning](docs/learning/index.md): concepts (MCP client, agent loop,
   grounding, injection boundary, FinOps, evaluation design) + mission records + exercises.
 
-- **Evaluation** — a declarative benchmark ([evals/scenarios.yaml](evals/scenarios.yaml)) separated
+- **Evaluation**: a declarative benchmark ([evals/scenarios.yaml](evals/scenarios.yaml)) separated
   from the protocol ([evals/thresholds.yaml](evals/thresholds.yaml)). The scorer verifies the
   **actual outcome** (grounded values vs ground-truth SIREN/LEI/INSEE), not just that a citation
   exists. Offline it is a CI hard gate (`tests/test_eval.py`: grounding, value-correctness, honesty,
@@ -81,7 +81,7 @@ uv run --extra ui streamlit run streamlit_app.py
   Online (real model) measures value-correctness + operational metrics (tool-call success, cost per
   successful task, escalation, consistency): see the dated [evals/RESULTS.md](evals/RESULTS.md)
   (`uv run python -m evals.online_eval`, local/opt-in).
-- **FinOps** — measured token cost per quote: [bench/TOKENS.md](bench/TOKENS.md)
+- **FinOps**: measured token cost per quote: [bench/TOKENS.md](bench/TOKENS.md)
   (`uv run python bench/measure_tokens.py`).
 
 Tests are **offline and deterministic** by design (recorded tool results, a scripted fake model), so

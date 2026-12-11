@@ -1,6 +1,6 @@
-# Concept — Choosing the right framework (justified, not by default)
+# Concept: Choosing the right framework (justified, not by default)
 
-**Goal:** pick the right layer for a solution and be able to **defend the choice** — the opposite of
+**Goal:** pick the right layer for a solution and be able to **defend the choice**: the opposite of
 "I used LangGraph because everyone does". Source: LangChain products page + the roadmap's own
 "use the right layer" guidance.
 
@@ -17,30 +17,30 @@
 
 **Non-LangChain to always weigh:** **CrewAI** (role-based collaborative crews, fast), LlamaIndex
 (RAG-heavy), OpenAI Agents SDK, **Promptfoo/RAGAS** (eval), **n8n** (low-code automation/HITL),
-**Dagster/Prefect** (data pipelines), **NATS** (events) — and **no framework at all**.
+**Dagster/Prefect** (data pipelines), **NATS** (events), and **no framework at all**.
 
 ## The rubric (the actual skill)
 
 **Pick the LOWEST layer that solves the problem. Climb one layer only when a concrete need forces
-it — and write down which need. Always weigh the non-LangChain option and "no framework".**
+it, and write down which need. Always weigh the non-LangChain option and "no framework".**
 
 Decision questions, in order:
 1. Bounded simple loop? → **Layer 0** (SDK / plain loop).
 2. Durability / HITL / streaming / cycles / deterministic control? → **LangGraph**.
 3. Want the standard loop + middleware now? → **LangChain**.
 4. Planning + subagents + long horizon + context/files? → **Deep Agents**.
-5. **Multi-agent collaboration**? → LangGraph sub-graphs (control) **or CrewAI** (crews, fast) — the
+5. **Multi-agent collaboration**? → LangGraph sub-graphs (control) **or CrewAI** (crews, fast); the
    roadmap says *build both and compare* at #7; agents interoperate via **A2A**.
 6. **RAG-heavy**? → LangChain retrieval **or LlamaIndex**; eval with **RAGAS**.
 7. **Cross-system automation / human approval / schedules**? → **n8n** (not an agent framework).
 8. **Data pipelines (ETL/embeddings/datasets, lineage, backfills)**? → **Dagster/Prefect** (not n8n).
-9. **Observability/eval**? → Langfuse / Promptfoo / RAGAS / own harness — justify (lock-in, determinism).
+9. **Observability/eval**? → Langfuse / Promptfoo / RAGAS / own harness: justify (lock-in, determinism).
 
 ## Mapping to the roadmap (justified pre-selection)
 
 | Projects | Justified layer / framework | Trigger |
 |----------|-----------------------------|---------|
-| #1 (tools) | **No agent framework** — MCP server, modular monolith + hexagonal | it's a tool server, not an agent |
+| #1 (tools) | **No agent framework**, MCP server, modular monolith + hexagonal | it's a tool server, not an agent |
 | #2 (single agent) | Layer 0 **suffices**; **LangGraph chosen** = labelled learning/roadmap-to-#7, plain loop kept as proof | no hard LangGraph need; explicit deliberate choice |
 | #3 (ReAct/CoT/self-consistency) | **LangGraph** | reasoning **cycles** + memory + retries justify a graph |
 | #4, #8 (Plan-and-Execute, sequential) | **LangGraph** | multi-step plan/execute, **deterministic** control flow |
@@ -66,4 +66,4 @@ For any framework decision, fill:
 
 ## The lesson
 Mastery = **YAGNI by default + justified, labelled exceptions**. The layer you pick should be the
-output of the rubric above, documented as an ADR — never a reflex.
+output of the rubric above, documented as an ADR, never a reflex.
