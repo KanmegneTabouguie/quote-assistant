@@ -4,12 +4,16 @@ Reproduce: uv run --with diagrams python docs/architecture_diagram.py
 Needs the graphviz 'dot' binary (brew install graphviz).
 """
 
+import os
+
 from diagrams import Cluster, Diagram, Edge
+from diagrams.custom import Custom
 from diagrams.onprem.client import Users
 from diagrams.onprem.compute import Server
-from diagrams.onprem.monitoring import Grafana
-from diagrams.onprem.network import Internet, Nginx
+from diagrams.onprem.network import Internet
 from diagrams.programming.language import Python
+
+ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
 
 graph_attr = {
     "bgcolor": "white",
@@ -34,8 +38,8 @@ with Diagram(
 ):
     host = Users("Underwriter\nStreamlit UI")
     agent = Python("Quote Assistant\nLangGraph agent")
-    gateway = Nginx("LiteLLM gateway\nClaude tiers (EU)")
-    trace = Grafana("Langfuse\ntracing")
+    gateway = Custom("LiteLLM gateway\nClaude tiers (EU)", os.path.join(ASSETS, "litellm.png"))
+    trace = Custom("Langfuse\ntracing", os.path.join(ASSETS, "langfuse.png"))
 
     with Cluster("Project #1 (MCP server, read-only)"):
         mcp = Server("underwriting-tools\n8 typed tools")
