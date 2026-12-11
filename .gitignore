@@ -14,5 +14,9 @@ __pycache__/
 .env.*
 !.env.example
 
+# Draft social content, never committed
+linkedin-post.md
+linkedin-assets/
+
 # OS
 .DS_Store

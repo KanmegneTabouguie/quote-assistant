@@ -9,6 +9,22 @@ Status: **MVP** (deterministic assembly loop + grounding, LangGraph orchestrator
 Langfuse adapters, Streamlit demo). Live end-to-end integration (a running model + #1) is validated
 by the planned opt-in online suite; the CI gate stays offline and deterministic.
 
+## Proof (real runs)
+
+A live quote, assembled from real public sources, every field **cited** with its source and
+timestamp (BAN, recherche-entreprises, Open-Meteo, Frankfurter):
+
+![Streamlit: a grounded, cited QuoteContext from live sources](blog/public/proof/streamlit.png)
+
+Measured token cost (`tiktoken o200k_base`) — the optimization more than halved cost and let the
+agent finish 5/5 fields within budget instead of stalling at 2/5:
+
+![Token cost before/after, and per-tool minimization](blog/public/proof/tokens-card.png)
+
+The deterministic core, tested without the framework:
+
+![Offline test suite passing](blog/public/proof/eval-terminal.png)
+
 ## Quick start (clone, verify)
 
 **Prerequisites:** Python 3.12+ and [uv](https://docs.astral.sh/uv/getting-started/installation/).
