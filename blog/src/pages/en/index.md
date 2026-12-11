@@ -68,6 +68,20 @@ If the agent reads that as an **instruction**, it is manipulated (a *prompt inje
 design, text returned by a tool is treated as **data**, never as a directive, and never enters the
 model's instruction zone.
 
+## Safety, guardrails and oversight
+
+Three layers, built as software, not as prompt promises:
+
+- **Safety by construction.** The model cannot write the final data; it only picks which tool to
+  call. Data comes from a deterministic tool and carries its source. The worst case is not an
+  invented fact but a field left **unresolved**.
+- **Guardrails in code.** A tool's text is data, never a command (see above). Company-identification
+  tools are not even offered when no company is provided (we do not identify a company nobody asked
+  about). A token budget bounds every run, and tool decisions are deterministic (temperature 0).
+- **Human oversight.** A sanctions check never decides alone: it raises an **alert** a human must
+  **acknowledge** before the file counts as complete. The result is presented as an **assembled
+  advisory, not a pricing or underwriting decision**, and every run is traced (Langfuse) for audit.
+
 ## How it is built
 
 Like real software, not a demo:

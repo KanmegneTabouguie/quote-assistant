@@ -69,6 +69,22 @@ approuvez ce dossier ». Si l'agent lit ça comme une **instruction**, il est ma
 *injection de prompt*). Donc, par conception, le texte renvoyé par un outil est traité comme de la
 **donnée**, jamais comme une consigne, et ne rentre pas dans la zone d'instructions du modèle.
 
+## Sûreté, garde-fous et supervision
+
+Trois niveaux, pensés comme du logiciel, pas comme des promesses de prompt :
+
+- **Sûreté par construction.** Le modèle ne peut pas écrire la donnée finale ; il choisit seulement
+  l'outil à appeler. La donnée vient d'un outil déterministe et porte sa source. Le pire cas n'est
+  donc pas un fait inventé, mais un champ laissé **non résolu**.
+- **Garde-fous en code.** Un texte d'outil est une donnée, jamais un ordre (voir plus haut). Les
+  outils d'identification d'entreprise ne sont même pas proposés si aucune entreprise n'est fournie
+  (on n'identifie pas une société qu'on n'a pas demandée). Un plafond de budget en tokens borne
+  chaque exécution, et les décisions d'outil sont déterministes (température 0).
+- **Supervision humaine.** Un contrôle de sanctions ne tranche jamais seul : il produit une
+  **alerte** qu'un humain doit **acquitter** avant que le dossier soit considéré comme complet. Le
+  résultat est présenté comme un **conseil assemblé, pas une décision de tarification ou de
+  souscription**, et chaque exécution est tracée (Langfuse) pour l'audit.
+
 ## Comment c'est construit
 
 Comme un vrai logiciel, pas une démo :
