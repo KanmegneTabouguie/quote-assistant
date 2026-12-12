@@ -25,6 +25,19 @@ Il se branche sur mon [serveur MCP d'assurance](https://kanmegnetabouguie.github
 tracé** : chaque donnée vient d'un outil et porte sa **source**. Le modèle décide *quel outil*
 appeler ; il n'écrit jamais la donnée finale lui-même.
 
+## « Agent » ou workflow ?
+
+<div class="card">
+
+Je dis « agent », mais techniquement c'est un **workflow**, pas un agent autonome. Le critère : qui
+décide de l'étape suivante, le code ou le modèle ? Ici, le **code**. Le modèle choisit seulement quel
+outil appeler et explique ; il ne pilote pas le flux et n'écrit pas la donnée finale. C'est une boucle
+d'appel d'outils **bornée**, pas un modèle laissé libre de boucler. Et c'est délibéré : un workflow est
+plus prévisible, plus facile à évaluer, moins cher et plus sûr. J'ai détaillé la distinction
+[ici](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/docs/learning/concepts/workflow-vs-agent.md).
+
+</div>
+
 ## La leçon : un test trop facile ment
 
 Au début, mon évaluation passait tous les scénarios à 100 %. Rassurant ? Non. Un test qui ne

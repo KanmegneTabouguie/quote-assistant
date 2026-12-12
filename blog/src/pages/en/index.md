@@ -25,6 +25,19 @@ It plugs into my [insurance MCP server](https://kanmegnetabouguie.github.io/unde
 field comes from a tool and carries its **source**. The model decides *which tool* to call; it never
 writes the final data itself.
 
+## "Agent" or workflow?
+
+<div class="card">
+
+I say "agent", but technically this is a **workflow**, not an autonomous agent. The test: who decides
+the next step, the code or the model? Here, the **code**. The model only picks which tool to call and
+explains; it does not drive the flow and does not write the final data. It is a **bounded** tool-calling
+loop, not a model left free to loop. And that is deliberate: a workflow is more predictable, easier to
+evaluate, cheaper and safer. I wrote up the distinction
+[here](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/docs/learning/concepts/workflow-vs-agent.md).
+
+</div>
+
 ## The lesson: an easy test lies
 
 At first my evaluation passed every scenario at 100%. Reassuring? No. A test that never fails tests
