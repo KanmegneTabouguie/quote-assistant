@@ -37,10 +37,10 @@ proof that these are workflows: if a fully deterministic pipeline reproduces the
 not deciding the flow. FinOps agrees - #4 measured ReWOO 222 tokens vs ReAct 484 for the *same*
 decision; letting the model "act freely" would cost more and risk an infeasible choice for zero gain.
 
-The genuinely **agentic** moment on the roadmap is when the model must choose dynamically down a path
-we cannot predict (e.g. automatic replanning on a violated constraint, labelled post-MVP in #4's
-AD5; the multi-agent projects #7/#9/#12/#18-20). That is where real agency - and a real need for the
-orchestration layer - begins.
+The genuinely **agentic** moment on the roadmap arrives when the model must choose dynamically down a
+path we cannot predict. The first such flip is **#5's opt-in autonomous mode** (see below), then the
+multi-agent projects #7/#9/#12/#18-20 and #6's Tree-of-Thoughts exploration. That is where real
+agency - and a real need for the orchestration layer - begins.
 
 ## When the LLM *should* decide (not code)
 
@@ -68,18 +68,34 @@ When all three hold, letting the model decide adds risk and cost for zero benefi
 the model is the right decider.
 
 Where the cursor flips along this roadmap, deliberately:
-- **#1-#5 (Levels 0-1):** mostly workflows, on purpose - reasoning patterns learned safely in
-  verifiable, regulated domains.
-- **#6 Tree-of-Thoughts:** the **first real flip** - the model explores and prunes an interpretation
-  space code cannot enumerate; there is no deterministic function for "which clause reading is
-  riskiest", so the model genuinely decides (guarded).
+- **#1-#4 (Levels 0-1):** workflows, on purpose - reasoning patterns learned safely in verifiable,
+  regulated domains.
+- **#5 credit:** the **first real flip**, and the sharpest one - a deterministic workflow by default,
+  plus an opt-in mode where the model genuinely decides the verdict, reconciled with a high-risk
+  regulation through compensating controls (kill-switch, sanctions floor, deterministic shadow). See
+  the sharp case above.
+- **#6 Tree-of-Thoughts:** the model explores and prunes an interpretation space code cannot
+  enumerate; there is no deterministic function for "which clause reading is riskiest", so the model
+  genuinely decides (guarded).
 - **#7 routing, #10-12 retrieval/research/synthesis, #18-21 MAS:** increasingly genuine agency
   (dynamic routing, query rewriting/reranking, composing tools/agents for unforeseen requests).
 
-A sharp case: **#5 (credit) stays a workflow not because "code always wins" but because credit
-scoring is high-risk under the EU AI Act** - the regulation imposes human oversight and traceability,
-so we *choose* not to give the model authority. That is a design decision driven by a constraint, not
-a reflex. Absent the regulation, letting the model weigh soft signals could be legitimate.
+A sharp case: **#5 (credit) ships both modes on purpose, and became the roadmap's first genuine
+agentic flip.** Credit scoring is high-risk under the EU AI Act (Annex III), so the *default* is a
+deterministic workflow: `rules.decide` owns the verdict, facts come from ports, an equivalence gate
+proves no LLM invents a number. But the owner then chose - with the AI-Act warnings visible - to add
+an **opt-in fully-autonomous mode** (authority v3) where the model chooses which skills to call
+*and* decides the verdict through a bounded tool-calling loop. The lesson is how agency is reconciled
+with a high-risk regulation rather than forbidden by it: the AI Act asks for human oversight,
+traceability and a non-determinative design, so autonomy is wrapped in **compensating controls** - a
+kill-switch (`AGENT_AUTONOMOUS`, OFF by default, so everything escalates to a human unless explicitly
+armed), a **sanctions legal floor** (a model GO on a screening hit is forced to NO_GO - lending to a
+sanctioned party is illegal, not a credit judgement), a **deterministic shadow** that runs in
+parallel and logs every divergence without overriding, a bounded loop, and a full audit record. Early
+live runs were honest: the autonomous model *converged* with the deterministic rules on the smoke
+cases (zero divergence, the sanctions floor never had to fire), which is a real data point, not a
+guarantee. Absent the regulation the model could weigh soft signals freely; under it, agency is
+earned through guardrails, not assumed.
 
 ## Why LangGraph and not LangChain
 
