@@ -42,6 +42,45 @@ we cannot predict (e.g. automatic replanning on a violated constraint, labelled 
 AD5; the multi-agent projects #7/#9/#12/#18-20). That is where real agency - and a real need for the
 orchestration layer - begins.
 
+## When the LLM *should* decide (not code)
+
+"Code decides" is **not a law**; it is a property of the problems #2-#5 happen to solve. Read as a
+law it is wrong, and it would make every project a workflow, which defeats the point of an agent
+roadmap. The real principle is:
+
+> Place **each decision** at the level where it is most reliable and verifiable. The LLM's authority
+> should be **proportional to how un-formalizable the decision is.** Then wrap any consequential
+> action in a deterministic guard + human oversight.
+
+The test, decision by decision:
+
+| The decision is... | Who should own it | Example |
+|--------------------|-------------------|---------|
+| **Formalizable + consequential + verifiable** (a deterministic function of retrievable facts, with a ground truth and a cost to being wrong) | **code** (LLM extracts/explains) | policy coverage (#3), supplier feasibility (#4), company insolvency/sanctions (#5) |
+| **Un-formalizable**: judgement, exploration, synthesis, or a path you cannot enumerate in advance | **the model** (guarded, with oversight) | which reading of an ambiguous clause is riskiest (#6 ToT), how to decompose a novel research question (#12), which specialist to route to (#7), composing tools for an unforeseen request (#21) |
+
+Most real systems are a **mix**: some sub-decisions in code, others in the model. The skill is not
+"always code" nor "let the agent decide everything"; it is drawing that line per decision.
+
+Three conditions made #2-#5 land on code: (1) a **deterministic ground truth** exists, (2) being
+wrong is **costly or regulated**, (3) the result is **verifiable** (you can write a failing test).
+When all three hold, letting the model decide adds risk and cost for zero benefit. When they do not,
+the model is the right decider.
+
+Where the cursor flips along this roadmap, deliberately:
+- **#1-#5 (Levels 0-1):** mostly workflows, on purpose - reasoning patterns learned safely in
+  verifiable, regulated domains.
+- **#6 Tree-of-Thoughts:** the **first real flip** - the model explores and prunes an interpretation
+  space code cannot enumerate; there is no deterministic function for "which clause reading is
+  riskiest", so the model genuinely decides (guarded).
+- **#7 routing, #10-12 retrieval/research/synthesis, #18-21 MAS:** increasingly genuine agency
+  (dynamic routing, query rewriting/reranking, composing tools/agents for unforeseen requests).
+
+A sharp case: **#5 (credit) stays a workflow not because "code always wins" but because credit
+scoring is high-risk under the EU AI Act** - the regulation imposes human oversight and traceability,
+so we *choose* not to give the model authority. That is a design decision driven by a constraint, not
+a reflex. Absent the regulation, letting the model weigh soft signals could be legitimate.
+
 ## Why LangGraph and not LangChain
 
 First, dissolve the false premise: **LangGraph is not built on LangChain.** `langgraph` is a separate
@@ -83,6 +122,9 @@ climb to **LangGraph** (Layer 1) only for durability / HITL / cycles / determini
 loop without wiring it - which we never did, on purpose.
 
 ## The lesson
-Decide **workflow vs agent** first (who owns the path), pick the **lowest layer** that serves it, and
-keep a simpler reference you can prove equivalent. "Agent" and "LangChain" are both choices to be
-*justified*, never defaults.
+Decide **workflow vs agent** first (who owns the path) - and draw that line **per decision**, not
+once for the whole system: code where the decision is formalizable, consequential and verifiable; the
+model where it is genuinely un-formalizable. Then pick the **lowest layer** that serves it and keep a
+simpler reference you can prove equivalent. "Code decides", "agent" and "LangChain" are all choices to
+be *justified*, never defaults - "code always decides" is as much a reflex to avoid as "let the agent
+decide everything".
