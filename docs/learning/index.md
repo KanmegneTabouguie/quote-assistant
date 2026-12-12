@@ -19,6 +19,7 @@ roadmap; #1 (`underwriting-data-tools`) built the tools it consumes.
 - [LiteLLM gateway & FinOps](concepts/litellm-gateway-and-finops.md): aliases, token budget, model choice
 - [Agent evaluation design](concepts/agent-evaluation-design.md): benchmark vs protocol, outcome verification
 - [Framework selection](concepts/framework-selection.md): the layered rubric + roadmap mapping (justified, not default)
+- [Workflow vs Agent (and why LangGraph, not LangChain)](concepts/workflow-vs-agent.md): who owns the path at run time; the canonical cross-project lesson reused by #3 and #4
 
 **Transversal concepts reused from Project #1** (not duplicated):
 [uv & pyproject](https://github.com/KanmegneTabouguie/underwriting-data-tools/blob/main/docs/learning/concepts/uv-and-pyproject.md) ·
