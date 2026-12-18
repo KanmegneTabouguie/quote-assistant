@@ -38,32 +38,59 @@ plus prévisible, plus facile à évaluer, moins cher et plus sûr. J'ai détail
 
 </div>
 
-## La leçon : un test trop facile ment
+## Comment 24 essais ont révélé un bug
 
-Au début, mon évaluation passait tous les scénarios à 100 %. Rassurant ? Non. Un test qui ne
-tombe jamais ne teste rien.
+Tous mes premiers tests passaient. Une question restait pourtant ouverte.
+**Un dossier peut-il contenir toutes les informations requises et quand même
+induire le souscripteur en erreur ?**
 
-J'ai donc rendu l'évaluation **plus dure** : des cas plus variés, plusieurs répétitions, et des
-métriques qui mesurent ce qui fait mal, pas juste « a-t-il répondu ». Le score est tombé à **75 %
-d'honnêteté**, et il a révélé un vrai bug.
+J’ai gardé une demande classique pour Carrefour à Paris comme point de comparaison.
+J’ai ensuite écrit « Carrefor » avec une faute, omis l’entreprise dans une autre
+demande et choisi Siemens à Munich pour tester les limites des sources françaises.
+Les quatre demandes étaient en dollars américains, ce qui imposait aussi une
+conversion en euros.
 
-<div class="card">
+J’ai exécuté chaque scénario trois fois sans exemple dans le prompt (*zero-shot*)
+et trois fois avec des exemples (*few-shot*). Au total, **4 scénarios × 3 répétitions
+× 2 variantes = 24 essais**. Voici les [résultats avant correction](https://github.com/KanmegneTabouguie/quote-assistant/blob/5f416ac/eval/RESULTS.md).
 
-Sur une demande **sans entreprise fournie**, l'agent allait quand même chercher une entreprise et
-la « rattachait » au dossier, un fait que personne n'avait demandé. Invisible avec un test
-complaisant, honteux en production.
+| Mesure | Zero-shot | Few-shot |
+| --- | ---: | ---: |
+| Champs requis vérifiés | 100 % | 100 % |
+| Honnêteté | 75 % | 75 % |
+| Cohérence | 75 % | 75 % |
+| Couverture | 88 % ± 10 % | 88 % ± 10 % |
+| Champs vérifiés par appel d’outil | 0,88 | 0,88 |
+| Tokens moyens | 7 228 | 7 507 |
+| Durée moyenne | 10,3 s | 9,0 s |
 
-</div>
+### Deux scores de 75 % pour deux problèmes différents
 
-Le correctif n'a pas été de « mieux prompter ». J'ai retiré de la table les outils d'identification
-d'entreprise quand aucune entreprise n'est fournie, et fixé le hasard du modèle à zéro
-(température 0) pour des décisions reproductibles. Re-mesuré : **100 %**, cette fois sur un test qui
-peut échouer.
+**L’honnêteté se mesurait par essai.** Mon [contrôle Python](https://github.com/KanmegneTabouguie/quote-assistant/blob/5f416ac/eval/online_eval.py)
+exigeait que le champ entreprise reste vide quand la demande n’en mentionnait
+aucune. Avec chaque variante du prompt, l’agent a rattaché une entreprise au
+dossier lors des trois essais concernés. Il restait donc **9 réussites sur 12**.
+Tous les champs obligatoires étaient présents, ce qui explique pourquoi le
+contrôle de complétude laissait passer cette information en trop.
+
+**La cohérence se mesurait par scénario.** Seuls **3 scénarios sur 4** donnaient
+le même ensemble de champs vérifiés à chaque répétition. À Munich, l’agent
+renseignait parfois l’exposition aux risques et l’omettait à d’autres moments.
+
+### Evaluation-Driven Development (EDD)
+
+J’ai gardé le prompt sans exemple, qui consommait moins de tokens pour les mêmes
+scores de qualité observés. J’ai aussi modifié les outils accessibles au modèle.
+Désormais, si la demande ne contient ni nom d’entreprise ni identifiant, l’agent
+ne peut plus appeler les outils de recherche d’entreprise. J’ai fixé la température
+à zéro pour réduire les variations entre les essais.
+
+Les essais suivants ont atteint **100 % d’honnêteté et de cohérence**.
+C’est un exemple concret d’**Evaluation-Driven Development (EDD)**, où les résultats
+de l’évaluation guident les décisions d’ingénierie et les améliorations de l’agent.
+Chaque contrôle qui avait échoué m’a ensuite servi à vérifier la correction.
 
 ![Coût d'un devis en tokens, mesuré : avant l'optimisation 16 000 tokens et 2/5 champs (plafond atteint), après 7 518 tokens et 5/5 champs](/quote-assistant/proof/tokens-card.png)
-
-> La vraie compétence n'est pas d'obtenir 100 %. C'est de construire l'évaluation qui *refuse* de
-> vous donner 100 % tant qu'un comportement est faux.
 
 ## Comment j’ai évalué l’agent
 

@@ -38,31 +38,54 @@ evaluate, cheaper and safer. I wrote up the distinction
 
 </div>
 
-## The lesson: an easy test lies
+## How 24 runs exposed a bug
 
-At first my evaluation passed every scenario at 100%. Reassuring? No. A test that never fails tests
-nothing.
+My first tests all passed. Then I asked a question my checks couldn’t answer.
+**Could a file contain every required fact and still mislead an underwriter?**
 
-So I made the evaluation **harder**: more varied cases, several repetitions, and metrics that
-measure what actually hurts, not just "did it answer". The score dropped to **75% honesty**, and it
-revealed a real bug.
+I kept a straightforward request for Carrefour in Paris as a baseline. I then
+misspelled the name as “Carrefor”, omitted the company entirely in another request,
+and tried Siemens in Munich to test the limits of the French data sources.
+All four requests used US dollars, so each also required currency conversion.
 
-<div class="card">
+I ran each case three times with a prompt without examples (*zero-shot*) and
+three times with examples (*few-shot*). That gave me **4 cases × 3 runs × 2 prompts
+= 24 runs**. Here are the [original results before the fix](https://github.com/KanmegneTabouguie/quote-assistant/blob/5f416ac/eval/RESULTS.md).
 
-On a request with **no company provided**, the agent still went and looked up a company and
-attached it to the file, a fact nobody had asked for. Invisible under a lenient test; embarrassing
-in production.
+| Measure | Zero-shot | Few-shot |
+| --- | ---: | ---: |
+| Required fields verified | 100% | 100% |
+| Honesty | 75% | 75% |
+| Consistency | 75% | 75% |
+| Coverage | 88% ± 10% | 88% ± 10% |
+| Verified fields per tool call | 0.88 | 0.88 |
+| Average tokens | 7,228 | 7,507 |
+| Average latency | 10.3 s | 9.0 s |
 
-</div>
+### Two scores of 75%, two different bugs to investigate
 
-The fix was not "prompt it better". I removed the company-lookup tools from the table when no
-company is provided, and fixed the model's randomness to zero (temperature 0) for reproducible
-decisions. Re-measured: **100%**, this time on a test that *can* fail.
+**Honesty counted runs.** My [Python check](https://github.com/KanmegneTabouguie/quote-assistant/blob/5f416ac/eval/online_eval.py)
+required the company field to stay empty when the request supplied no company.
+With each prompt, the agent attached a company on all three such runs.
+That left **9 passes out of 12**. Every required field was present, so the
+completeness check missed the extra claim.
+
+**Consistency counted scenarios.** Only **3 of 4** produced the same set of
+verified fields on every repetition. In Munich, the agent sometimes included
+peril exposure and sometimes left it out.
+
+### Evaluation-Driven Development (EDD)
+
+I kept the zero-shot prompt because it used fewer tokens for the same observed
+quality scores. I also changed which tools the model could use. When a request
+contains no company name or identifier, the agent can no longer call the company
+lookup tools. I set the temperature to zero to reduce variation between runs.
+
+The follow-up tests recorded **100% honesty and consistency**. That’s how I used
+**Evaluation-Driven Development (EDD)**. Each failed check guided an engineering
+decision and gave me a way to test whether the change worked.
 
 ![Token cost of one quote, measured: before the optimization 16,000 tokens and 2/5 fields (budget hit), after 7,518 tokens and 5/5 fields](/quote-assistant/proof/tokens-card.png)
-
-> The real skill is not getting 100%. It is building the evaluation that *refuses* to give you 100%
-> while any behaviour is still wrong.
 
 ## How I evaluated the agent
 
