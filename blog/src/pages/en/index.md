@@ -95,7 +95,42 @@ still work. I expect the agent to cite the location and the insured amount in eu
 and leave the company unverified. It can fail by inventing a company **or** by losing
 the facts it could verify.
 
-### Ten repeatable tests in CI
+### How can I evaluate the result without calling an LLM?
+
+I control what goes **into** the application and check what comes **out**.
+In the failed lookup example, I supply a registry error, an address and a
+conversion result. I never supply the finished quote file. The application
+builds it, and Python compares it with the expectations I wrote in advance.
+
+For example, `company_present: false` tells the scorer to check
+`ctx.company is None`. If the application fills in a company despite the failed
+lookup, the test fails. A separate check verifies that the location and amount
+have citations. An empty file would fail that check.
+
+### Unit tests, integration tests and live evaluation
+
+I use two questions to distinguish the tests. How much of the system runs
+together? Which dependencies are live?
+
+- **Unit test.** I give the [quote builder](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/tests/test_grounding.py)
+  a location and a citation, then check that it stores both. This isolates one rule.
+- **Offline integration test.** The [offline runner](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/evals/harness.py)
+  injects scripted tool choices (`ScriptedLlm`) and simulated replies (`FakeToolPort`)
+  into `AssembleQuoteContext`. The real application loop, screening rules and
+  quote builder work together. I can reproduce a registry outage without a
+  network connection or spending tokens.
+- **Live end-to-end evaluation.** The [online runner](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/evals/online_eval.py)
+  runs the LangGraph workflow with a real model and live MCP tools. Now I can
+  observe which tools the model chooses, whether its arguments are valid,
+  how often the results change and what each run costs in tokens and time.
+
+The offline test can show that the application handles a failed lookup.
+It can’t tell me whether the model would choose the right lookup in the first
+place. That’s why I run both. Other teams also use *offline evaluation* to mean
+running a real model against a fixed dataset. Here, offline means no model or
+network calls.
+
+### Ten repeatable scenarios in CI
 
 I wrote the requests, simulated tool responses and expected outcomes in
 [scenarios.yaml](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/evals/scenarios.yaml).

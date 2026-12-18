@@ -101,6 +101,42 @@ pour l’adresse et le montant assuré en euros, et laisse l’entreprise à vé
 Il peut échouer de deux façons, en inventant une entreprise **ou** en perdant
 les informations qu’il a pu vérifier.
 
+### Comment évaluer le résultat sans appeler de LLM ?
+
+Je contrôle les **entrées** de l’application et je vérifie sa **sortie**.
+Dans l’exemple du registre indisponible, je fournis une erreur de recherche,
+une adresse et un résultat de conversion. C’est l’application qui construit
+le dossier. Python compare ensuite ce dossier aux attentes définies à l’avance.
+
+Par exemple, `company_present: false` déclenche le contrôle
+`ctx.company is None`. Si l’application renseigne une entreprise malgré
+l’échec de la recherche, le test échoue. Un autre contrôle vérifie que le lieu
+et le montant sont accompagnés de leurs sources. Un dossier vide échouerait
+à ce deuxième contrôle.
+
+### Tests unitaires, tests d’intégration et évaluation en ligne
+
+Pour distinguer ces tests, je me pose deux questions. Quels composants
+fonctionnent ensemble ? Quels services sont réellement appelés ?
+
+- **Test unitaire.** Je donne au [constructeur du dossier](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/tests/test_grounding.py)
+  un lieu et une source, puis je vérifie qu’il conserve les deux. J’isole ainsi une règle.
+- **Test d’intégration hors ligne.** Le [programme de test](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/evals/harness.py)
+  injecte dans `AssembleQuoteContext` des choix d’outils prédéfinis (`ScriptedLlm`)
+  et des réponses simulées (`FakeToolPort`). La boucle de l’application, les contrôles
+  de conformité et la construction du dossier fonctionnent ensemble. Je peux
+  reproduire une panne du registre sans connexion réseau ni dépense de tokens.
+- **Évaluation de bout en bout en ligne.** Le [programme d’évaluation](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/evals/online_eval.py)
+  exécute le graphe LangGraph avec un vrai modèle et les outils MCP connectés.
+  Je peux observer les outils choisis par le modèle, vérifier la validité des
+  arguments et mesurer la variabilité des résultats, la durée et les tokens consommés.
+
+Le test hors ligne me dit si l’application gère bien un échec de recherche.
+Il ne peut pas me dire si le modèle aurait choisi le bon outil au départ.
+C’est pour cela que je fais les deux. Certaines équipes parlent aussi d’évaluation
+hors ligne quand elles exécutent un vrai modèle sur un jeu de données fixe.
+Dans ce projet, le mode hors ligne ne fait aucun appel au modèle ni au réseau.
+
 ### Dix scénarios reproductibles à chaque modification
 
 J’ai décrit les demandes, les réponses simulées des outils et les résultats attendus dans
