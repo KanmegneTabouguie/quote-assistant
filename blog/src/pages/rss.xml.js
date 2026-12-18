@@ -11,9 +11,8 @@ export function GET(context) {
     site: context.site,
     items: [
       {
-        title: "Mon agent a eu une meilleure note quand j'ai rendu le test plus dur",
-        description:
-          "Un agent IA qui prépare un dossier de devis d'assurance sans jamais inventer de fait. La leçon : une évaluation qui affiche toujours 100 % est cassée. En durcissant le test, l'honnêteté est tombée à 75 % et a révélé un vrai bug, corrigé dans le code (pas dans le prompt).",
+        title: 'Construire un assistant IA fiable pour les devis d’assurance',
+        description: 'Comment j’ai testé un assistant de devis avec LangGraph et MCP, corrigé une erreur d’identification et mesuré les coûts en tokens.',
         pubDate: new Date('2026-12-11'),
         link: '/quote-assistant/',
         categories: ['ai', 'evaluation', 'insurance', 'python', 'langgraph'],

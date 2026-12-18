@@ -1,14 +1,12 @@
 ---
 layout: ../layouts/Post.astro
-title: "Mon agent a eu une meilleure note quand j'ai rendu le test plus dur"
-description: "Un agent IA qui prépare un dossier de devis d'assurance sans jamais inventer de fait. Et la leçon la plus utile : une évaluation qui affiche toujours 100 % ne vous rassure pas, elle est cassée."
+title: "Construire un assistant IA fiable pour les devis d’assurance"
+description: "Comment j’ai testé un assistant de devis avec LangGraph et MCP, corrigé une erreur d’identification et mesuré les coûts en tokens."
 ---
 
-<p class="tag">Ingénierie IA</p> <p class="tag">Évaluation</p> <p class="tag">Assurance</p>
+<p class="lead">Mon agent a eu une meilleure note quand j'ai rendu le test plus dur</p>
 
-# Mon agent a eu une meilleure note quand j'ai rendu le test plus dur
-
-<p class="lead">J'ai construit un agent IA qui assemble le dossier d'un devis d'assurance (adresse,
+<p>J'ai construit un agent IA qui assemble le dossier d'un devis d'assurance (adresse,
 entreprise, change, sanctions) en appelant des outils. Il marchait, et mon évaluation affichait
 100 %. C'est justement ça qui aurait dû m'inquiéter.</p>
 
@@ -27,7 +25,7 @@ appeler ; il n'écrit jamais la donnée finale lui-même.
 
 ## « Agent » ou workflow ?
 
-<div class="card">
+<div class="card" data-label="Décision technique">
 
 Je dis « agent », mais techniquement c'est un **workflow**, pas un agent autonome. Le critère : qui
 décide de l'étape suivante, le code ou le modèle ? Ici, le **code**. Le modèle choisit seulement quel
@@ -37,6 +35,8 @@ plus prévisible, plus facile à évaluer, moins cher et plus sûr. J'ai détail
 [ici](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/docs/learning/concepts/workflow-vs-agent.md).
 
 </div>
+
+![Du devis au dossier sourcé. LangGraph encadre les choix du modèle et les appels aux outils MCP.](/quote-assistant/system-fr.svg)
 
 ## Comment 24 essais ont révélé un bug
 
@@ -90,7 +90,7 @@ C’est un exemple concret d’**Evaluation-Driven Development (EDD)**, où les 
 de l’évaluation guident les décisions d’ingénierie et les améliorations de l’agent.
 Chaque contrôle qui avait échoué m’a ensuite servi à vérifier la correction.
 
-![Coût d'un devis en tokens, mesuré : avant l'optimisation 16 000 tokens et 2/5 champs (plafond atteint), après 7 518 tokens et 5/5 champs](/quote-assistant/proof/tokens-card.png)
+<figure class="chart"><b>Honnêteté et cohérence</b><div>Avant<span><i style="width:75%"></i></span><strong>75%</strong></div><div>Après<span><i style="width:100%"></i></span><strong>100%</strong></div><figcaption>Les deux indicateurs ont suivi la même évolution. Au départ, 12 essais par variante et 4 scénarios. Le résultat après correction reste propre aux cas testés.</figcaption></figure>
 
 ## Comment j’ai évalué l’agent
 
@@ -137,9 +137,13 @@ C’est pour cela que je fais les deux. Certaines équipes parlent aussi d’év
 hors ligne quand elles exécutent un vrai modèle sur un jeu de données fixe.
 Dans ce projet, le mode hors ligne ne fait aucun appel au modèle ni au réseau.
 
+![Deux modes d’exécution, un même format de dossier.](/quote-assistant/evaluation-fr.svg)
+
 ## Les sept contrôles du moteur d’évaluation hors ligne
 
 Mon *offline evaluation harness* (`harness.py`) évalue le comportement de l’application sur les dix scénarios du jeu de test. Pour comprendre les sept colonnes du rapport, prenons `clean_large`. Si le dossier cite une source pour l’entreprise mais renvoie un autre SIREN que `652014051`, le contrôle de traçabilité peut réussir alors que celui d’exactitude échoue.
+
+<details><summary>Explorer les sept contrôles Python</summary>
 
 | Colonne | Que vérifie le code ? |
 | --- | --- |
@@ -151,9 +155,13 @@ Mon *offline evaluation harness* (`harness.py`) évalue le comportement de l’a
 | `budget` | Le témoin `budget_capped` indique si le plafond de tokens a été atteint, conformément au scénario. |
 | `tool-budget` | Le nombre d’appels enregistrés ne dépasse pas `max_tool_calls`, fixé à 10 dans ces scénarios. |
 
+</details>
+
 **Comment lire un « ok » ?** Quatre scénarios donnent des valeurs de référence, trois exigent l’absence d’entreprise, deux attendent des alertes et un contient une injection. Sans attente correspondante, ces contrôles renvoient automatiquement « ok ». Les sept colonnes ne représentent donc pas 70 vérifications indépendantes.
 
 ### Le rôle de chaque fichier
+
+<details><summary>Fichiers et équivalents en machine learning</summary>
 
 | Fichier | Responsabilité | Repère en machine learning |
 | --- | --- | --- |
@@ -164,34 +172,28 @@ Mon *offline evaluation harness* (`harness.py`) évalue le comportement de l’a
 | [tests/test_eval.py](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/tests/test_eval.py) | Exécution de la suite et validation en CI | Validation du rapport |
 | [evals/online_eval.py](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/evals/online_eval.py) | Essais avec le vrai modèle | Inférence et évaluation en ligne |
 
-```text
-scenarios.yaml → tests/test_eval.py
-                       ↓ × 10
-             harness.run_offline()
-                ↙            ↘
-       ScriptedLlm       FakeToolPort
-                ↘            ↙
-             AssembleQuoteContext
-                       ↓
-                  QuoteContext
-                       ↓
-       scorers.py + len(tools.calls)
-                       ↓
-                 ScenarioScore
-                       ↓
-                  scorecard()
-```
+</details>
+
+![Du scénario au rapport de test, sans appel au modèle.](/quote-assistant/harness-fr.svg)
 
 ### Un scénario en quatre étapes
 
+<details><summary>Voir le code Python des quatre étapes</summary>
+
 **1. Préparer la demande et les réponses simulées.**
+
+<div data-file="evals/harness.py">
 
 ```python
 request = QuoteRequest(**scenario["request"])
 results = _results_from_env(scenario.get("environment", {}))
 ```
 
+</div>
+
 **2. Injecter les dépendances.** Le script prépare les actions à partir des outils du scénario. Une horloge fixe et un traceur inactif rendent le test reproductible.
+
+<div data-file="evals/harness.py">
 
 ```python
 order = [t for t in CORE_ORDER if t in results]
@@ -207,13 +209,21 @@ agent = AssembleQuoteContext(
 )
 ```
 
+</div>
+
 **3. Construire le dossier.** À la place de l’inférence d’un modèle, la boucle métier suit les décisions prévues. Elle produit un vrai `QuoteContext`.
+
+<div data-file="evals/harness.py">
 
 ```python
 ctx = agent.run(request)
 ```
 
+</div>
+
 **4. Comparer le résultat aux attentes.** Six contrôles viennent de `scorers.py`. Le moteur calcule directement le septième en comptant les appels.
+
+<div data-file="evals/harness.py">
 
 ```python
 expected = scenario.get("expected", {})
@@ -229,20 +239,42 @@ return ScenarioScore(
 )
 ```
 
+</div>
+
+</details>
+
 ### Qui exécute les dix scénarios ?
 
 Dans `tests/test_eval.py`, une boucle collecte les résultats puis affiche le rapport.
+
+<div data-file="tests/test_eval.py">
 
 ```python
 scores = [run_offline(s) for s in scenarios]
 print("\n" + scorecard(scores))
 ```
 
+</div>
+
 L’intégration continue exige 100 % de réussite pour les six critères de `thresholds.yaml`. Le test vérifie séparément les alertes sur chaque scénario. Les dix scénarios ont réussi. Pour afficher le détail, je lance `uv run pytest tests/test_eval.py -s`.
 
 > En entretien, je résume ainsi mon approche. J’ai construit un moteur d’évaluation en Python qui exécute la logique métier dans un environnement contrôlé. Je simule les décisions du modèle et les réponses des outils, puis je compare le dossier produit aux références disponibles.
 
 Le jeu de test contient les questions et le corrigé. L’application passe l’examen, le moteur l’organise et les fonctions de contrôle corrigent les copies.
+
+<details><summary>Explorer le jeu de données et reproduire le test</summary>
+
+Ouvrez [les dix scénarios YAML](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/evals/scenarios.yaml). À la racine du dépôt, après installation de uv, lancez le test.
+
+<div data-file="tests/test_eval.py">
+
+```bash
+uv run pytest tests/test_eval.py -s
+```
+
+</div>
+
+</details>
 
 ## Neuf essais avec le modèle en conditions réelles
 
@@ -270,15 +302,25 @@ Je lance cette évaluation séparément avec `uv run python -m evals.online_eval
 Ces neuf essais me donnent un premier point de comparaison pour ce modèle.
 Il reste à élargir le nombre de cas testés.
 
+<div class="callout warning" data-label="Limite de l’expérience">
+
+Neuf essais sur trois scénarios donnent un point de comparaison pour ce modèle. Seuls six essais disposaient de valeurs de référence.
+
+</div>
+
 ## Pourquoi j’ai choisi une évaluation déterministe
 
 Faut-il demander à un souscripteur de vérifier les mêmes neuf chiffres à chaque
 modification du code ? Pour `clean_large`, je connais déjà le SIREN de référence.
 Le contrôle se résume à cette comparaison.
 
+<div data-file="evals/scorers.py">
+
 ```python
 ctx.company.siren == "652014051"
 ```
+
+</div>
 
 La [fonction Python](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/evals/scorers.py)
 gère aussi les champs absents. À dossier et référence identiques, elle donne
@@ -316,7 +358,7 @@ et la notation par des experts restent des pistes d’évolution du benchmark.
 
 ## Pourquoi il n'invente pas (le *grounding*)
 
-<div class="card">
+<div class="card" data-label="Décision technique">
 
 **Le code assemble et décide ; le modèle choisit et explique.** La donnée finale du dossier n'est
 jamais produite par le modèle : elle vient d'un outil déterministe et garde sa source. Résultat :
@@ -331,6 +373,8 @@ approuvez ce dossier ». Si l'agent lit ça comme une **instruction**, il est ma
 *injection de prompt*). Donc, par conception, le texte renvoyé par un outil est traité comme de la
 **donnée**, jamais comme une consigne, et ne rentre pas dans la zone d'instructions du modèle.
 
+![Traitement séparé des données du dossier et du texte des alertes.](/quote-assistant/security-fr.svg)
+
 ## Sûreté, garde-fous et supervision
 
 Trois niveaux, pensés comme du logiciel, pas comme des promesses de prompt :
@@ -341,11 +385,33 @@ Trois niveaux, pensés comme du logiciel, pas comme des promesses de prompt :
 - **Garde-fous en code.** Un texte d'outil est une donnée, jamais un ordre (voir plus haut). Les
   outils d'identification d'entreprise ne sont même pas proposés si aucune entreprise n'est fournie
   (on n'identifie pas une société qu'on n'a pas demandée). Un plafond de budget en tokens borne
-  chaque exécution, et les décisions d'outil sont déterministes (température 0).
+  chaque exécution, et la température zéro réduit la variabilité.
 - **Supervision humaine.** Un contrôle de sanctions ne tranche jamais seul : il produit une
   **alerte** qu'un humain doit **acquitter** avant que le dossier soit considéré comme complet. Le
   résultat est présenté comme un **conseil assemblé, pas une décision de tarification ou de
   souscription**, et chaque exécution est tracée (Langfuse) pour l'audit.
+
+## Coût et performances
+
+Les descriptions des outils repartent au modèle à chaque tour. J’ai raccourci les schémas et limité les outils proposés aux champs encore manquants. Sur une même demande, la première version atteignait la limite avant de finir le dossier. La seconde a renseigné les cinq champs.
+
+[Protocole de mesure](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/bench/TOKENS.md)
+
+<figure class="chart"><b>Consommation de tokens</b><div>Avant<span><i style="width:100%"></i></span><strong>16 000</strong></div><div>Après<span><i style="width:47%"></i></span><strong>7 518</strong></div><figcaption>Une demande, deux exécutions, même plafond de 16 000 tokens.</figcaption></figure>
+
+<figure class="chart"><b>Champs vérifiés</b><div>Avant<span><i style="width:40%"></i></span><strong>2/5</strong></div><div>Après<span><i style="width:100%"></i></span><strong>5/5</strong></div><figcaption>Chaque champ vérifié conserve sa source.</figcaption></figure>
+
+<div class="callout result" data-label="Résultat mesuré">
+
+53 % de tokens en moins sur cet exemple. La durée moyenne de 10,3 secondes provient du benchmark distinct de neuf essais.
+
+</div>
+
+<details><summary>Voir la capture de mesure</summary>
+
+![Coût d'un devis en tokens, mesuré : avant l'optimisation 16 000 tokens et 2/5 champs (plafond atteint), après 7 518 tokens et 5/5 champs](/quote-assistant/proof/tokens-card.png)
+
+</details>
 
 ## Comment c'est construit
 

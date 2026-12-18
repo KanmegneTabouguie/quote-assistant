@@ -11,9 +11,8 @@ export function GET(context) {
     site: context.site,
     items: [
       {
-        title: 'My agent scored higher once I made the test harder',
-        description:
-          'An AI agent that assembles an insurance quote file without ever inventing a fact. The lesson: an evaluation that always shows 100% is broken. Making the test harder dropped honesty to 75% and revealed a real bug, fixed in the code (not the prompt).',
+        title: 'Building a reliable AI assistant for insurance quotes',
+        description: 'How I tested a quote assistant with LangGraph and MCP, fixed an identification error and measured token costs.',
         pubDate: new Date('2026-12-11'),
         link: '/quote-assistant/en/',
         categories: ['ai', 'evaluation', 'insurance', 'python', 'langgraph'],

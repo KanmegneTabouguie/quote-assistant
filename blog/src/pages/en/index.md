@@ -1,14 +1,12 @@
 ---
 layout: ../../layouts/Post.astro
-title: "My agent scored higher once I made the test harder"
-description: "An AI agent that assembles an insurance quote file without ever inventing a fact. And the most useful lesson: an evaluation that always shows 100% is not reassuring, it is broken."
+title: "Building a reliable AI assistant for insurance quotes"
+description: "How I tested a quote assistant with LangGraph and MCP, fixed an identification error and measured token costs."
 ---
 
-<p class="tag">AI Engineering</p> <p class="tag">Evaluation</p> <p class="tag">Insurance</p>
+<p class="lead">My agent scored higher once I made the test harder</p>
 
-# My agent scored higher once I made the test harder
-
-<p class="lead">I built an AI agent that assembles the file behind an insurance quote (address,
+<p>I built an AI agent that assembles the file behind an insurance quote (address,
 company, currency, sanctions) by calling tools. It worked, and my evaluation showed 100%. That is
 exactly what should have worried me.</p>
 
@@ -27,7 +25,7 @@ writes the final data itself.
 
 ## "Agent" or workflow?
 
-<div class="card">
+<div class="card" data-label="Engineering decision">
 
 I say "agent", but technically this is a **workflow**, not an autonomous agent. The test: who decides
 the next step, the code or the model? Here, the **code**. The model only picks which tool to call and
@@ -37,6 +35,8 @@ evaluate, cheaper and safer. I wrote up the distinction
 [here](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/docs/learning/concepts/workflow-vs-agent.md).
 
 </div>
+
+![From request to cited file. LangGraph controls model choices and MCP calls.](/quote-assistant/system-en.svg)
 
 ## How 24 runs exposed a bug
 
@@ -85,7 +85,7 @@ The follow-up tests recorded **100% honesty and consistency**. That’s how I us
 **Evaluation-Driven Development (EDD)**. Each failed check guided an engineering
 decision and gave me a way to test whether the change worked.
 
-![Token cost of one quote, measured: before the optimization 16,000 tokens and 2/5 fields (budget hit), after 7,518 tokens and 5/5 fields](/quote-assistant/proof/tokens-card.png)
+<figure class="chart"><b>Honesty and consistency</b><div>Before<span><i style="width:75%"></i></span><strong>75%</strong></div><div>After<span><i style="width:100%"></i></span><strong>100%</strong></div><figcaption>Both measures followed this pattern. The original comparison used 12 runs per prompt across 4 cases. The later scores apply only to the tested cases.</figcaption></figure>
 
 ## How I evaluated the agent
 
@@ -130,9 +130,13 @@ place. That’s why I run both. Other teams also use *offline evaluation* to mea
 running a real model against a fixed dataset. Here, offline means no model or
 network calls.
 
+![Two execution modes share one output format.](/quote-assistant/evaluation-en.svg)
+
 ## The seven checks in my offline evaluation harness
 
 My `harness.py` evaluates application behaviour across ten test scenarios. Take `clean_large`. If the file cites a company source but returns a SIREN other than `652014051`, grounding can pass while value correctness fails.
+
+<details><summary>Explore the seven Python checks</summary>
 
 | Column | What does the code check? |
 | --- | --- |
@@ -144,9 +148,13 @@ My `harness.py` evaluates application behaviour across ten test scenarios. Take 
 | `budget` | The token cap flag `budget_capped` matches the expected outcome. |
 | `tool-budget` | Recorded calls stay within `max_tool_calls`, set to 10 in these scenarios. |
 
+</details>
+
 **What does “ok” mean?** Four scenarios supply reference values, three require an absent company, two expect alerts and one includes an injection. Without the corresponding expectation, these checks automatically return “ok”. The seven columns therefore don’t represent 70 independent checks.
 
 ### What each file does
+
+<details><summary>Files and machine learning equivalents</summary>
 
 | File | Responsibility | Machine learning equivalent |
 | --- | --- | --- |
@@ -157,34 +165,28 @@ My `harness.py` evaluates application behaviour across ten test scenarios. Take 
 | [tests/test_eval.py](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/tests/test_eval.py) | Runs the suite and checks results in CI | Report validation |
 | [evals/online_eval.py](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/evals/online_eval.py) | Runs the real model | Live inference and evaluation |
 
-```text
-scenarios.yaml → tests/test_eval.py
-                       ↓ × 10
-             harness.run_offline()
-                ↙            ↘
-       ScriptedLlm       FakeToolPort
-                ↘            ↙
-             AssembleQuoteContext
-                       ↓
-                  QuoteContext
-                       ↓
-       scorers.py + len(tools.calls)
-                       ↓
-                 ScenarioScore
-                       ↓
-                  scorecard()
-```
+</details>
+
+![From scenario to scorecard without a model call.](/quote-assistant/harness-en.svg)
 
 ### One scenario in four steps
 
+<details><summary>View all four steps in Python</summary>
+
 **1. Prepare the request and simulated replies.**
+
+<div data-file="evals/harness.py">
 
 ```python
 request = QuoteRequest(**scenario["request"])
 results = _results_from_env(scenario.get("environment", {}))
 ```
 
+</div>
+
 **2. Inject dependencies.** The script builds actions from the tools in the scenario. A fixed clock and a silent tracer keep the environment predictable.
+
+<div data-file="evals/harness.py">
 
 ```python
 order = [t for t in CORE_ORDER if t in results]
@@ -200,13 +202,21 @@ agent = AssembleQuoteContext(
 )
 ```
 
+</div>
+
 **3. Build the file.** The application loop follows scripted decisions in place of model inference. It produces a real `QuoteContext`.
+
+<div data-file="evals/harness.py">
 
 ```python
 ctx = agent.run(request)
 ```
 
+</div>
+
 **4. Compare the output with expectations.** Six checks come from `scorers.py`. The harness computes the seventh by counting calls.
+
+<div data-file="evals/harness.py">
 
 ```python
 expected = scenario.get("expected", {})
@@ -222,20 +232,42 @@ return ScenarioScore(
 )
 ```
 
+</div>
+
+</details>
+
 ### What runs all ten scenarios?
 
 In `tests/test_eval.py`, a loop collects the scores and prints the report.
+
+<div data-file="tests/test_eval.py">
 
 ```python
 scores = [run_offline(s) for s in scenarios]
 print("\n" + scorecard(scores))
 ```
 
+</div>
+
 CI requires a 100% pass rate for the six criteria in `thresholds.yaml`. The test separately checks alerts for every scenario. All ten scenarios passed. I run `uv run pytest tests/test_eval.py -s` to see the breakdown.
 
 > Here’s how I explain it in an interview. I built a Python evaluation harness that runs the business logic in a controlled environment. I simulate model decisions and tool replies, then compare the resulting file with the available reference answers.
 
 The dataset holds the questions and answer key. The application takes the exam, the harness runs it and the scoring functions grade the answers.
+
+<details><summary>Inspect the dataset and reproduce the test</summary>
+
+Open [the ten YAML scenarios](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/evals/scenarios.yaml). From the repository root with uv installed, run the test.
+
+<div data-file="tests/test_eval.py">
+
+```bash
+uv run pytest tests/test_eval.py -s
+```
+
+</div>
+
+</details>
 
 ## Nine runs with the live model
 
@@ -262,14 +294,24 @@ alone would have encouraged the very mistake I had just fixed.
 I use `uv run python -m evals.online_eval` for this separate live check. Nine runs
 give me a baseline for this model, with plenty of room to test more cases.
 
+<div class="callout warning" data-label="Experiment limitation">
+
+Nine runs across three scenarios provide a baseline for this model. Only six runs had reference values.
+
+</div>
+
 ## Why I chose deterministic scoring
 
 Would I ask an underwriter to check the same nine digits on every commit? In
 `clean_large`, I already have a reference SIREN. The essential check is simple.
 
+<div data-file="evals/scorers.py">
+
 ```python
 ctx.company.siren == "652014051"
 ```
+
+</div>
 
 The [Python scorer](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/evals/scorers.py)
 also handles missing fields. Given the same file and reference, it returns the
@@ -305,7 +347,7 @@ process are still future work.
 
 ## Why it does not invent (grounding)
 
-<div class="card">
+<div class="card" data-label="Engineering decision">
 
 **Code assembles and decides; the model chooses and explains.** The final data in the file is never
 produced by the model: it comes from a deterministic tool and keeps its source. As a result, the
@@ -320,6 +362,8 @@ If the agent reads that as an **instruction**, it is manipulated (a *prompt inje
 design, text returned by a tool is treated as **data**, never as a directive, and never enters the
 model's instruction zone.
 
+![Handling sourced fields and alert text separately.](/quote-assistant/security-en.svg)
+
 ## Safety, guardrails and oversight
 
 Three layers, built as software, not as prompt promises:
@@ -329,10 +373,32 @@ Three layers, built as software, not as prompt promises:
   invented fact but a field left **unresolved**.
 - **Guardrails in code.** A tool's text is data, never a command (see above). Company-identification
   tools are not even offered when no company is provided (we do not identify a company nobody asked
-  about). A token budget bounds every run, and tool decisions are deterministic (temperature 0).
+  about). A token budget bounds every run, and temperature zero reduces variation.
 - **Human oversight.** A sanctions check never decides alone: it raises an **alert** a human must
   **acknowledge** before the file counts as complete. The result is presented as an **assembled
   advisory, not a pricing or underwriting decision**, and every run is traced (Langfuse) for audit.
+
+## Cost and performance
+
+Tool descriptions go back to the model on every turn. I trimmed the schemas and offered tools only for missing fields. On the same request, the first version hit the cap before finishing. The second version verified all five fields.
+
+[Measurement protocol](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/bench/TOKENS.md)
+
+<figure class="chart"><b>Token usage</b><div>Before<span><i style="width:100%"></i></span><strong>16 000</strong></div><div>After<span><i style="width:47%"></i></span><strong>7 518</strong></div><figcaption>One request, two runs, same 16,000-token cap.</figcaption></figure>
+
+<figure class="chart"><b>Verified fields</b><div>Before<span><i style="width:40%"></i></span><strong>2/5</strong></div><div>After<span><i style="width:100%"></i></span><strong>5/5</strong></div><figcaption>Every verified field retains its source.</figcaption></figure>
+
+<div class="callout result" data-label="Measured result">
+
+53% fewer tokens on this example. The 10.3-second average latency comes from the separate nine-run benchmark.
+
+</div>
+
+<details><summary>View measurement screenshot</summary>
+
+![Token cost of one quote, measured: before the optimization 16,000 tokens and 2/5 fields (budget hit), after 7,518 tokens and 5/5 fields](/quote-assistant/proof/tokens-card.png)
+
+</details>
 
 ## How it is built
 
