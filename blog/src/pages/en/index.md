@@ -64,6 +64,55 @@ decisions. Re-measured: **100%**, this time on a test that *can* fail.
 > The real skill is not getting 100%. It is building the evaluation that *refuses* to give you 100%
 > while any behaviour is still wrong.
 
+## How I evaluated the agent
+
+What should a good quote file look like if the company registry is down? In my
+`company_not_found` test, the registry lookup fails, but the address and currency tools
+still work. I expect the agent to cite the location and the insured amount in euros
+and leave the company unverified. It can fail by inventing a company **or** by losing
+the facts it could verify.
+
+### Ten repeatable tests in CI
+
+I wrote the requests, simulated tool responses and expected outcomes in
+[scenarios.yaml](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/evals/scenarios.yaml).
+I kept the pass thresholds in `thresholds.yaml`. The offline runner replaces the live
+model with scripted decisions and replays tool responses. That lets me test the
+application logic on every change, including rare cases like a sanctions match.
+
+The output is structured, so I wrote [Python checks](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/evals/scorers.py)
+instead of asking another model to grade it. A citation tells me where a value came
+from. Comparing it with a known answer tells me whether the value is right.
+I also check for unsupported claims, missing alerts, prompt injection in tool
+responses and breaches of the token or tool-call limits.
+
+All ten scenarios passed. Run `uv run pytest tests/test_eval.py -s` to see each score.
+
+### Nine runs with the live model
+
+To test the model's own decisions, I ran three scenarios three times each at
+temperature zero using live services. The [10 December 2026 report](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/evals/RESULTS.md)
+shows why I track completeness and honesty separately.
+
+| Measure | Result |
+| --- | ---: |
+| All required fields supported by evidence | 9/9 runs |
+| No unsupported fields flagged by the honesty check | 9/9 runs |
+| Correct values where reference answers existed | 6/6 runs |
+| Same set of verified fields across repetitions | 3/3 scenarios |
+| Successful tool calls | 100% |
+| Average coverage across five fields | 87% ± 19% |
+| Average latency | 10.3 seconds |
+| Tokens per successful task | 6,480 |
+
+**Why only 87% coverage?** Two scenarios filled all five fields. With no company
+supplied, the agent correctly left the company and legal entity unverified.
+That gave me three out of five fields and a successful run. Rewarding full coverage
+alone would have encouraged the very mistake I had just fixed.
+
+I use `uv run python -m evals.online_eval` for this separate live check. Nine runs
+give me a baseline for this model, with plenty of room to test more cases.
+
 ## Why it does not invent (grounding)
 
 <div class="card">
