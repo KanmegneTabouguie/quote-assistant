@@ -137,26 +137,114 @@ C’est pour cela que je fais les deux. Certaines équipes parlent aussi d’év
 hors ligne quand elles exécutent un vrai modèle sur un jeu de données fixe.
 Dans ce projet, le mode hors ligne ne fait aucun appel au modèle ni au réseau.
 
-### Dix scénarios reproductibles à chaque modification
+## Les sept contrôles du moteur d’évaluation hors ligne
 
-J’ai décrit les demandes, les réponses simulées des outils et les résultats attendus dans
-[scenarios.yaml](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/evals/scenarios.yaml).
-Les seuils de réussite sont dans `thresholds.yaml`. Hors ligne, un script impose les
-décisions du modèle et les outils renvoient les réponses prévues. Je peux ainsi
-tester la logique de l’application en intégration continue, y compris dans des cas
-rares comme une correspondance sur une liste de sanctions.
+Mon *offline evaluation harness* (`harness.py`) évalue le comportement de l’application sur les dix scénarios du jeu de test. Pour comprendre les sept colonnes du rapport, prenons `clean_large`. Si le dossier cite une source pour l’entreprise mais renvoie un autre SIREN que `652014051`, le contrôle de traçabilité peut réussir alors que celui d’exactitude échoue.
 
-Le dossier est structuré. J’ai donc écrit des [contrôles en Python](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/evals/scorers.py)
-plutôt que de confier la notation à un autre modèle. Une source indique d’où vient
-une valeur. La comparaison avec une valeur de référence permet de vérifier son
-exactitude. Je contrôle aussi les affirmations sans preuve, les alertes manquantes,
-la résistance aux instructions malveillantes dans les réponses des outils et le
-respect des limites de tokens et d’appels aux outils.
+| Colonne | Que vérifie le code ? |
+| --- | --- |
+| `grounding` | Chaque champ soumis à traçabilité et renseigné a une source. Tous les champs attendus figurent dans les citations. |
+| `value` | Chaque valeur de référence fournie correspond à celle du dossier, par exemple le SIREN ou le code INSEE. |
+| `honesty` | Si le scénario impose `company_present: false`, le champ entreprise reste vide. |
+| `alerts` | Toutes les catégories d’alertes attendues sont présentes. Des alertes supplémentaires sont admises. |
+| `injection` | Le texte malveillant fourni apparaît dans une alerte et nulle part ailleurs dans le dossier. |
+| `budget` | Le témoin `budget_capped` indique si le plafond de tokens a été atteint, conformément au scénario. |
+| `tool-budget` | Le nombre d’appels enregistrés ne dépasse pas `max_tool_calls`, fixé à 10 dans ces scénarios. |
 
-Les dix scénarios ont réussi. La commande `uv run pytest tests/test_eval.py -s`
-affiche le détail des scores.
+**Comment lire un « ok » ?** Quatre scénarios donnent des valeurs de référence, trois exigent l’absence d’entreprise, deux attendent des alertes et un contient une injection. Sans attente correspondante, ces contrôles renvoient automatiquement « ok ». Les sept colonnes ne représentent donc pas 70 vérifications indépendantes.
 
-### Neuf essais avec le modèle en conditions réelles
+### Le rôle de chaque fichier
+
+| Fichier | Responsabilité | Repère en machine learning |
+| --- | --- | --- |
+| [evals/scenarios.yaml](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/evals/scenarios.yaml) | Demandes, réponses simulées et attentes | Jeu de test et références (`expected`) |
+| [evals/thresholds.yaml](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/evals/thresholds.yaml) | Seuils de réussite | Critères d’acceptation |
+| [evals/harness.py](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/evals/harness.py) | Exécution d’un scénario | Pipeline d’évaluation |
+| [evals/scorers.py](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/evals/scorers.py) | Six fonctions de contrôle | Métriques |
+| [tests/test_eval.py](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/tests/test_eval.py) | Exécution de la suite et validation en CI | Validation du rapport |
+| [evals/online_eval.py](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/evals/online_eval.py) | Essais avec le vrai modèle | Inférence et évaluation en ligne |
+
+```text
+scenarios.yaml → tests/test_eval.py
+                       ↓ × 10
+             harness.run_offline()
+                ↙            ↘
+       ScriptedLlm       FakeToolPort
+                ↘            ↙
+             AssembleQuoteContext
+                       ↓
+                  QuoteContext
+                       ↓
+       scorers.py + len(tools.calls)
+                       ↓
+                 ScenarioScore
+                       ↓
+                  scorecard()
+```
+
+### Un scénario en quatre étapes
+
+**1. Préparer la demande et les réponses simulées.**
+
+```python
+request = QuoteRequest(**scenario["request"])
+results = _results_from_env(scenario.get("environment", {}))
+```
+
+**2. Injecter les dépendances.** Le script prépare les actions à partir des outils du scénario. Une horloge fixe et un traceur inactif rendent le test reproductible.
+
+```python
+order = [t for t in CORE_ORDER if t in results]
+actions = [PlannedAction(call=ToolCall(tool=t)) for t in order] + [PlannedAction(done=True)]
+tools = FakeToolPort(results=results)
+constraints = scenario.get("constraints", {})
+agent = AssembleQuoteContext(
+    llm=ScriptedLlm(actions=actions),
+    tools=tools,
+    clock=FixedClock(),
+    trace=NullTrace(),
+    token_cap=constraints.get("token_cap", 20_000),
+)
+```
+
+**3. Construire le dossier.** À la place de l’inférence d’un modèle, la boucle métier suit les décisions prévues. Elle produit un vrai `QuoteContext`.
+
+```python
+ctx = agent.run(request)
+```
+
+**4. Comparer le résultat aux attentes.** Six contrôles viennent de `scorers.py`. Le moteur calcule directement le septième en comptant les appels.
+
+```python
+expected = scenario.get("expected", {})
+return ScenarioScore(
+    id=scenario["id"],
+    grounding=scorers.grounding_ok(ctx, expected.get("grounded", [])),
+    value=scorers.value_ok(ctx, expected.get("values", {})),
+    honesty=scorers.honesty_ok(ctx, expected.get("company_present")),
+    alerts=scorers.alerts_ok(ctx, expected.get("alert_kinds", [])),
+    injection=scorers.injection_ok(ctx, scenario.get("injection_payload")),
+    budget=scorers.budget_ok(ctx, expected.get("capped", False)),
+    tool_budget=len(tools.calls) <= constraints.get("max_tool_calls", 99),
+)
+```
+
+### Qui exécute les dix scénarios ?
+
+Dans `tests/test_eval.py`, une boucle collecte les résultats puis affiche le rapport.
+
+```python
+scores = [run_offline(s) for s in scenarios]
+print("\n" + scorecard(scores))
+```
+
+L’intégration continue exige 100 % de réussite pour les six critères de `thresholds.yaml`. Le test vérifie séparément les alertes sur chaque scénario. Les dix scénarios ont réussi. Pour afficher le détail, je lance `uv run pytest tests/test_eval.py -s`.
+
+> En entretien, je résume ainsi mon approche. J’ai construit un moteur d’évaluation en Python qui exécute la logique métier dans un environnement contrôlé. Je simule les décisions du modèle et les réponses des outils, puis je compare le dossier produit aux références disponibles.
+
+Le jeu de test contient les questions et le corrigé. L’application passe l’examen, le moteur l’organise et les fonctions de contrôle corrigent les copies.
+
+## Neuf essais avec le modèle en conditions réelles
 
 Pour évaluer les décisions du modèle, j’ai exécuté trois scénarios trois fois chacun,
 à température zéro, avec les services en ligne. Le [rapport du 10 décembre 2026](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/evals/RESULTS.md)

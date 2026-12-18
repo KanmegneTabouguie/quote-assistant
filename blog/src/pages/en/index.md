@@ -130,23 +130,114 @@ place. That’s why I run both. Other teams also use *offline evaluation* to mea
 running a real model against a fixed dataset. Here, offline means no model or
 network calls.
 
-### Ten repeatable scenarios in CI
+## The seven checks in my offline evaluation harness
 
-I wrote the requests, simulated tool responses and expected outcomes in
-[scenarios.yaml](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/evals/scenarios.yaml).
-I kept the pass thresholds in `thresholds.yaml`. The offline runner replaces the live
-model with scripted decisions and replays tool responses. That lets me test the
-application logic on every change, including rare cases like a sanctions match.
+My `harness.py` evaluates application behaviour across ten test scenarios. Take `clean_large`. If the file cites a company source but returns a SIREN other than `652014051`, grounding can pass while value correctness fails.
 
-The output is structured, so I wrote [Python checks](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/evals/scorers.py)
-instead of asking another model to grade it. A citation tells me where a value came
-from. Comparing it with a known answer tells me whether the value is right.
-I also check for unsupported claims, missing alerts, prompt injection in tool
-responses and breaches of the token or tool-call limits.
+| Column | What does the code check? |
+| --- | --- |
+| `grounding` | Each populated field subject to grounding has a source. All expected fields appear in the citations. |
+| `value` | Each supplied reference value matches the file, such as a SIREN or INSEE code. |
+| `honesty` | When the scenario sets `company_present: false`, the company field stays empty. |
+| `alerts` | All expected alert categories appear. Extra alerts are allowed. |
+| `injection` | The supplied malicious text appears in an alert and nowhere else in the file. |
+| `budget` | The token cap flag `budget_capped` matches the expected outcome. |
+| `tool-budget` | Recorded calls stay within `max_tool_calls`, set to 10 in these scenarios. |
 
-All ten scenarios passed. Run `uv run pytest tests/test_eval.py -s` to see each score.
+**What does “ok” mean?** Four scenarios supply reference values, three require an absent company, two expect alerts and one includes an injection. Without the corresponding expectation, these checks automatically return “ok”. The seven columns therefore don’t represent 70 independent checks.
 
-### Nine runs with the live model
+### What each file does
+
+| File | Responsibility | Machine learning equivalent |
+| --- | --- | --- |
+| [evals/scenarios.yaml](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/evals/scenarios.yaml) | Requests, simulated replies and expectations | Test set and ground truth (`expected`) |
+| [evals/thresholds.yaml](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/evals/thresholds.yaml) | Pass thresholds | Acceptance criteria |
+| [evals/harness.py](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/evals/harness.py) | Runs one scenario | Evaluation pipeline |
+| [evals/scorers.py](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/evals/scorers.py) | Six scoring functions | Metrics |
+| [tests/test_eval.py](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/tests/test_eval.py) | Runs the suite and checks results in CI | Report validation |
+| [evals/online_eval.py](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/evals/online_eval.py) | Runs the real model | Live inference and evaluation |
+
+```text
+scenarios.yaml → tests/test_eval.py
+                       ↓ × 10
+             harness.run_offline()
+                ↙            ↘
+       ScriptedLlm       FakeToolPort
+                ↘            ↙
+             AssembleQuoteContext
+                       ↓
+                  QuoteContext
+                       ↓
+       scorers.py + len(tools.calls)
+                       ↓
+                 ScenarioScore
+                       ↓
+                  scorecard()
+```
+
+### One scenario in four steps
+
+**1. Prepare the request and simulated replies.**
+
+```python
+request = QuoteRequest(**scenario["request"])
+results = _results_from_env(scenario.get("environment", {}))
+```
+
+**2. Inject dependencies.** The script builds actions from the tools in the scenario. A fixed clock and a silent tracer keep the environment predictable.
+
+```python
+order = [t for t in CORE_ORDER if t in results]
+actions = [PlannedAction(call=ToolCall(tool=t)) for t in order] + [PlannedAction(done=True)]
+tools = FakeToolPort(results=results)
+constraints = scenario.get("constraints", {})
+agent = AssembleQuoteContext(
+    llm=ScriptedLlm(actions=actions),
+    tools=tools,
+    clock=FixedClock(),
+    trace=NullTrace(),
+    token_cap=constraints.get("token_cap", 20_000),
+)
+```
+
+**3. Build the file.** The application loop follows scripted decisions in place of model inference. It produces a real `QuoteContext`.
+
+```python
+ctx = agent.run(request)
+```
+
+**4. Compare the output with expectations.** Six checks come from `scorers.py`. The harness computes the seventh by counting calls.
+
+```python
+expected = scenario.get("expected", {})
+return ScenarioScore(
+    id=scenario["id"],
+    grounding=scorers.grounding_ok(ctx, expected.get("grounded", [])),
+    value=scorers.value_ok(ctx, expected.get("values", {})),
+    honesty=scorers.honesty_ok(ctx, expected.get("company_present")),
+    alerts=scorers.alerts_ok(ctx, expected.get("alert_kinds", [])),
+    injection=scorers.injection_ok(ctx, scenario.get("injection_payload")),
+    budget=scorers.budget_ok(ctx, expected.get("capped", False)),
+    tool_budget=len(tools.calls) <= constraints.get("max_tool_calls", 99),
+)
+```
+
+### What runs all ten scenarios?
+
+In `tests/test_eval.py`, a loop collects the scores and prints the report.
+
+```python
+scores = [run_offline(s) for s in scenarios]
+print("\n" + scorecard(scores))
+```
+
+CI requires a 100% pass rate for the six criteria in `thresholds.yaml`. The test separately checks alerts for every scenario. All ten scenarios passed. I run `uv run pytest tests/test_eval.py -s` to see the breakdown.
+
+> Here’s how I explain it in an interview. I built a Python evaluation harness that runs the business logic in a controlled environment. I simulate model decisions and tool replies, then compare the resulting file with the available reference answers.
+
+The dataset holds the questions and answer key. The application takes the exam, the harness runs it and the scoring functions grade the answers.
+
+## Nine runs with the live model
 
 To test the model's own decisions, I ran three scenarios three times each at
 temperature zero using live services. The [10 December 2026 report](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/evals/RESULTS.md)
