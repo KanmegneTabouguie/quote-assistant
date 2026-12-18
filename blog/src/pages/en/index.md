@@ -417,6 +417,3 @@ Like real software, not a demo:
 Calling a model is one line of code. Knowing whether it did the job **well** is the craft.
 Evaluation is where software engineering and AI engineering meet: tests that can fail, metrics that
 measure the real risk, and guardrails in the code rather than hopes in the prompt.
-
-**Next project:** an agent that answers a policyholder's questions about **their** policy, and would
-rather stay silent than guess.

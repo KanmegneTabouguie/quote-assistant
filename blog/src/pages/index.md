@@ -431,6 +431,3 @@ Appeler un modèle, c'est une ligne de code. Savoir s'il a **bien** travaillé, 
 L'évaluation est l'endroit où l'ingénierie logicielle et l'ingénierie IA se rejoignent : des tests
 qui peuvent échouer, des métriques qui mesurent le risque réel, et des garde-fous dans le code
 plutôt que des espoirs dans le prompt.
-
-**Projet suivant :** un agent qui répond aux questions d'un assuré sur **sa** police, et qui
-préfère se taire plutôt que deviner.
