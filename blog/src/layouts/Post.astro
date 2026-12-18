@@ -1,5 +1,10 @@
 ---
 import './post.css'
+import Explorer from './Explorer.astro'
+const [beforeViews, afterViews] = (await Astro.slots.render('default')).split(
+  '<div id="architecture-explorer"></div>',
+)
+if (!afterViews) throw new Error('Missing architecture explorer slot')
 import Hero from './Hero.astro'
 const { headings, frontmatter } = Astro.props
 const en = Astro.currentLocale === 'en'
@@ -165,7 +170,10 @@ const share = t('Partager', 'Share')
               }
             </div>
             <div class="actions">
-              <a class="primary" href={'#' + results}
+              <a class="primary" href={'#' + sections[1].slug}
+                >{t('Explorer l’architecture', 'Explore architecture')} ↓</a
+              >
+              <a href={'#' + results}
                 >{t('Voir les résultats', 'Explore results')} ↓</a
               ><a href={repo}>{t('Code source', 'Source code')} ↗</a>
             </div>
@@ -225,7 +233,11 @@ const share = t('Partager', 'Share')
           <div class="brief">
             <b class="label">{t('En bref', 'TL;DR')}</b><p>{summary}</p>
           </div>
-          <slot />
+          <Fragment set:html={beforeViews} /><Explorer
+            {en}
+            {base}
+            {repo}
+          /><Fragment set:html={afterViews} />
           <section class="author">
             <div class="label">
               {t('À propos de l’auteur', 'About the author')}
@@ -243,7 +255,8 @@ const share = t('Partager', 'Share')
               <a href={home}>Portfolio ↗</a><a
                 href="https://github.com/KanmegneTabouguie">GitHub ↗</a
               ><a href="https://www.linkedin.com/in/andre-kanmegne-dev"
-                >LinkedIn ↗</a>
+                >LinkedIn ↗</a
+              >
             </div>
           </section>
           <section class="related">

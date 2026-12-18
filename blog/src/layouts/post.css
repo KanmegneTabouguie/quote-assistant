@@ -871,3 +871,103 @@ dialog button,
     break-after: avoid;
   }
 }
+.explorer {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px;
+  background: var(--soft);
+  font-size: 16px;
+  margin: 26px 0;
+}
+.view-tabs,
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+.view-tabs {
+  margin-bottom: 14px;
+}
+.view-tabs button,
+.tools > * {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--bg);
+  padding: 7px 10px;
+}
+.view-tabs button[aria-selected='true'] {
+  background: #194bc4;
+  color: white;
+  border-color: #194bc4;
+}
+.view-tabs button:hover,
+.tools > *:hover {
+  border-color: var(--blue);
+}
+.drawing {
+  position: relative;
+}
+.drawing img {
+  width: 100%;
+  height: auto;
+  cursor: zoom-in;
+}
+.hotspot {
+  position: absolute;
+  width: 32.22%;
+  height: 13.91%;
+  border-radius: 10px;
+  box-shadow: 0 0 0 2px #3266de;
+}
+.hotspot:hover,
+.hotspot[aria-pressed='true'] {
+  background: #3266de20;
+  box-shadow:
+    0 0 0 3px #174cce,
+    0 4px 16px #2654cd45;
+}
+.hotspot:focus-visible {
+  outline: 3px solid #9141d3;
+}
+.tools {
+  margin-top: 12px;
+}
+.step-info {
+  padding: 14px;
+  border-left: 3px solid var(--blue);
+  background: var(--tint);
+}
+.step-info b {
+  display: block;
+  color: var(--blue);
+}
+html:fullscreen #zoom {
+  background: var(--bg);
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  height: 100%;
+}
+@media (max-width: 600px) {
+  .explorer {
+    margin-inline: -6px;
+    padding: 8px;
+  }
+  .view-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .view-tabs button,
+  .tools > * {
+    font-size: 13px;
+    padding: 6px 5px;
+    min-height: 40px;
+    height: 100%;
+  }
+  .tools {
+    gap: 4px;
+  }
+}

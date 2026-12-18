@@ -1,54 +1,25 @@
+import { views, diagram } from '../layouts/diagrams.js'
 export function getStaticPaths() {
-  return ['system', 'evaluation', 'harness', 'security'].flatMap((name) =>
+  return [...views, 'harness'].flatMap((name) =>
     ['fr', 'en'].map((lang) => ({ params: { diagram: name + '-' + lang } })),
   )
 }
 export function GET({ params }) {
   const [name, lang] = params.diagram.split('-')
   const t = (fr, en) => (lang === 'en' ? en : fr)
-  const model = t('Choix du modèle', 'Model choice')
-  const data = {
-    system: [
-      [t('Demande de devis', 'Quote request')],
-      ['LangGraph · ' + t('boucle bornée', 'bounded loop')],
-      ['LiteLLM · ' + model],
-      ['MCP · ' + t('outils et sources', 'tools and sources')],
-      ['QuoteContext · ' + t('champs et sources', 'fields and citations')],
-    ],
-    evaluation: [
-      ['scenarios.yaml'],
-      [t('Hors ligne', 'Offline'), t('En ligne', 'Online')],
-      ['ScriptedLlm', 'LiteLLM'],
-      ['FakeToolPort', 'MCP'],
-      ['QuoteContext'],
-      [t('Seuils en CI', 'CI thresholds'), 'RESULTS.md'],
-    ],
-    harness: [
-      ['tests/test_eval.py × 10'],
-      ['harness.run_offline()'],
-      ['ScriptedLlm', 'FakeToolPort'],
-      ['AssembleQuoteContext'],
-      ['QuoteContext'],
-      ['scorers.py', t('Appels comptés', 'Call count')],
-      ['ScenarioScore → scorecard()'],
-    ],
-    security: [
-      [t('Réponses des outils', 'Tool responses')],
-      [
-        t('Données vérifiées', 'Verified fields'),
-        t('Texte externe', 'External text'),
-      ],
-      [
-        t('Champ et source', 'Field and source'),
-        t('Alerte isolée', 'Isolated alert'),
-      ],
-      [
-        t('Dossier à examiner', 'File for review'),
-        t('Contrôle humain', 'Human review'),
-      ],
-    ],
-  }
-  const rows = data[name]
+  if (name !== 'harness')
+    return new Response(diagram(name, lang), {
+      headers: { 'Content-Type': 'image/svg+xml' },
+    })
+  const rows = [
+    ['tests/test_eval.py × 10'],
+    ['harness.run_offline()'],
+    ['ScriptedLlm', 'FakeToolPort'],
+    ['AssembleQuoteContext'],
+    ['QuoteContext'],
+    ['scorers.py', t('Appels comptés', 'Call count')],
+    ['ScenarioScore → scorecard()'],
+  ]
   const centers = (row) => (row.length === 1 ? [320] : [165, 475])
   const h = rows.length * 86 + 26
   const parts = rows

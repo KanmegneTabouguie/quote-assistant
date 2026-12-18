@@ -1,3 +1,4 @@
+import { initExplorer } from './explorer.js'
 const $ = (s) => document.querySelector(s)
 const all = (s) => Array.from(document.querySelectorAll(s))
 const t = (fr, en) => (document.documentElement.lang === 'en' ? en : fr)
@@ -54,7 +55,17 @@ for (const pre of all('article pre')) {
   bar.append(source, btn)
   pre.before(bar)
 }
-for (const img of all('article img')) {
+function enlarge(img) {
+  const big = zoom.querySelector('img')
+  big.className = ''
+  big.src = img.src
+  big.alt = img.alt
+  big.onclick = () => big.classList.toggle('large')
+  zoom.querySelector('p').textContent = img.alt
+  zoom.showModal()
+}
+const viewState = initExplorer(copy, enlarge)
+for (const img of all('article img:not(.drawing img)')) {
   const figure = make('figure', ''),
     btn = make('button', '')
   const parent = img.parentElement.tagName === 'P' ? img.parentElement : img
@@ -62,15 +73,32 @@ for (const img of all('article img')) {
   btn.append(img)
   btn.ariaLabel = t('Agrandir ', 'Enlarge ') + img.alt
   figure.append(btn, make('figcaption', img.alt))
-  btn.onclick = () => {
-    const big = zoom.querySelector('img')
-    big.className = ''
-    big.src = img.src
-    big.alt = img.alt
-    big.onclick = () => big.classList.toggle('large')
-    zoom.querySelector('p').textContent = img.alt
-    zoom.showModal()
+  if (img.src.includes('/harness-')) {
+    figure.id = 'offline-harness'
+    const tools = make('div', '')
+    tools.className = 'tools'
+    for (const [label, path] of [
+      [
+        t('Documentation', 'Documentation'),
+        'docs/' + t('architecture.fr.md', 'architecture.md'),
+      ],
+      [t('Code source', 'Source code'), 'evals/harness.py'],
+      ['SVG ↓', ''],
+    ]) {
+      const a = make('a', label)
+      a.href = path
+        ? 'https://github.com/KanmegneTabouguie/quote-assistant/blob/main/' +
+          path
+        : img.src
+      if (!path) a.download = ''
+      tools.append(a)
+    }
+    const link = make('button', t('Copier le lien', 'Copy link'))
+    link.onclick = () => copy(new URL('#offline-harness', location.href).href)
+    tools.append(link)
+    figure.after(tools)
   }
+  btn.onclick = () => enlarge(img)
 }
 function expand(btn, on) {
   btn.setAttribute('aria-expanded', String(on))
@@ -215,7 +243,9 @@ for (const a of all('.languages a'))
       .map((d) => Number(d.open))
       .join('')
     location.assign(
-      a.href + '#read=' + [i, fraction.toFixed(4), open].join(','),
+      a.href +
+        '#read=' +
+        [i, fraction.toFixed(4), open, ...viewState()].join(','),
     )
   }
 if (location.hash.startsWith('#read=')) {

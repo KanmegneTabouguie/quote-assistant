@@ -1,0 +1,182 @@
+---
+import { views } from './diagrams'
+const { en, base, repo } = Astro.props
+const t = (fr, enText) => (en ? enText : fr)
+const src = repo + '/blob/main/src/quote_assistant/'
+const doc = repo + '/blob/main/docs/architecture' + t('.fr', '') + '.md'
+const info = [
+  [
+    t('Système', 'System'),
+    t(
+      'Streamlit envoie une demande et reçoit le dossier sourcé. Le modèle propose une action via LiteLLM. Le serveur MCP interroge les sources en lecture seule. La liaison pointillée représente les traces facultatives.',
+      'Streamlit sends a request and receives the cited file. The model proposes actions through LiteLLM. The MCP server reads external sources. The dotted path carries optional traces.',
+    ),
+    'app.py',
+  ],
+  [
+    t('Ports et adaptateurs', 'Ports and adapters'),
+    t(
+      'Chaque colonne associe un adaptateur réel et son double de test à la même interface. Le domaine conserve ses règles quand on change de modèle ou que l’on simule une panne.',
+      'Each column pairs a live adapter and its test double with the same interface. Domain rules stay intact when I change models or simulate an outage.',
+    ),
+    'application/ports.py',
+  ],
+  [
+    'LangGraph',
+    t(
+      'Sélectionnez une étape pour suivre la demande. Seuls plan et call_tool sont des nœuds LangGraph. Le contrôle du budget et l’observation se déroulent à l’intérieur de ces nœuds.',
+      'Select a step to follow the request. Only plan and call_tool are LangGraph nodes. Budget checks and observation happen inside those nodes.',
+    ),
+    'infrastructure/graph.py',
+  ],
+  [
+    t('Séquence', 'Sequence'),
+    t(
+      'Exemple simplifié avec une adresse et une entreprise fournie. Le temps descend. Les flèches en pointillé indiquent les réponses. Le modèle peut demander d’autres appels avant la fin de la boucle.',
+      'Simplified example with an address and a supplied company. Read downwards. Dashed arrows show replies. The model can ask for more calls before the loop ends.',
+    ),
+    'infrastructure/mcp_tools.py',
+  ],
+  [
+    t('Évaluation', 'Evaluation'),
+    t(
+      'Les deux chemins produisent un QuoteContext. Le test hors ligne impose des seuils. Le benchmark avec modèle génère un rapport qui mesure aussi les appels, les tokens et la durée.',
+      'Both paths produce a QuoteContext. Offline tests enforce thresholds. The live benchmark produces a report that also measures calls, tokens and latency.',
+    ),
+    'evals/harness.py',
+  ],
+  [
+    t('Sécurité', 'Security'),
+    t(
+      'Les champs du dossier gardent leurs sources. Les résultats sensibles remontent sous forme d’alertes. Si un contrôle est indisponible, le dossier conserve la mention du contrôle manquant.',
+      'File fields retain their sources. Sensitive results become alerts. When a check cannot run, the file records the missing check.',
+    ),
+    'application/screening.py',
+  ],
+]
+const steps = [
+  [
+    'plan',
+    t(
+      'La demande, les outils et le dossier partiel entrent dans LlmPort. Le modèle propose une action. Si le cumul de tokens dépasse le plafond, le code arrête la boucle avant l’appel.',
+      'LlmPort receives the request, tools and partial file. The model proposes an action. If cumulative tokens exceed the cap, the loop stops before the call.',
+    ),
+    'infrastructure/graph.py#L46',
+  ],
+  [
+    'call_tool',
+    t(
+      'ToolPort exécute l’action. observe() transforme le résultat en champ sourcé ou signale une donnée manquante. Le dossier mis à jour revient à plan.',
+      'ToolPort runs the action. observe() maps the result to a cited field or records a missing value. The updated file returns to plan.',
+    ),
+    'application/observe.py',
+  ],
+  [
+    'screening',
+    t(
+      'Le code lance les contrôles de sanctions et de presse à partir du nom disponible. Sans nom ou sans outil, les contrôles concernés restent en attente.',
+      'Code runs sanctions and media checks using the available name. Without a name or the required tool, the affected checks remain unresolved.',
+    ),
+    'application/screening.py',
+  ],
+  [
+    'build',
+    t(
+      'Le constructeur produit le QuoteContext à partir des champs, sources et alertes. L’application génère ensuite une synthèse par gabarit. Les alertes exigent une relecture.',
+      'The builder returns a QuoteContext containing fields, sources and alerts. The application then renders a template summary. Alerts require review.',
+    ),
+    'app.py',
+  ],
+]
+---
+
+<div class="explorer" id="explorer">
+  <div
+    class="view-tabs"
+    role="tablist"
+    aria-label={t('Vues d’architecture', 'Architecture views')}
+  >
+    {
+      views.map((view, i) => (
+        <button
+          id={'tab-' + view}
+          role="tab"
+          aria-selected={i === 0 ? 'true' : 'false'}
+          tabindex={i === 0 ? 0 : -1}
+          aria-controls={'arch-' + view}
+        >
+          {info[i][0]}
+        </button>
+      ))
+    }
+  </div>
+  {
+    views.map((view, i) => {
+      const file = base + view + t('-fr', '-en') + '.svg'
+      const code = info[i][2]
+      return (
+        <section
+          class="view-panel"
+          id={'arch-' + view}
+          role="tabpanel"
+          aria-labelledby={'tab-' + view}
+          hidden={i !== 0}
+        >
+          <div class="drawing">
+            <img src={file} alt={info[i][0] + ' · ' + info[i][1]} />
+            {view === 'workflow' &&
+              steps.map(([label], k) => (
+                <button
+                  class="hotspot"
+                  aria-label={label}
+                  aria-controls={'step-' + k}
+                  aria-pressed={k === 0 ? 'true' : 'false'}
+                  style={
+                    'left:' +
+                    (k % 2 ? 60.56 : 7.22) +
+                    '%;top:' +
+                    (k < 2 ? 21.74 : 73.48) +
+                    '%'
+                  }
+                />
+              ))}
+          </div>
+          <div class="tools">
+            <button data-zoom>{t('Agrandir', 'Enlarge')} ⤢</button>
+            <button data-full>{t('Plein écran', 'Full screen')}</button>
+            <a href={file} download>
+              SVG ↓
+            </a>
+            <button data-copy>{t('Copier le lien', 'Copy link')}</button>
+          </div>
+          <p>{info[i][1]}</p>
+          {view === 'workflow' && (
+            <div class="step-info" aria-live="polite">
+              {steps.map(([label, body, path], k) => (
+                <div id={'step-' + k} hidden={k !== 0}>
+                  <b>
+                    0{k + 1} · {label}
+                  </b>{' '}
+                  {body} <a href={src + path}>Code ↗</a>
+                </div>
+              ))}
+            </div>
+          )}
+          <div class="tools">
+            <a href={doc}>
+              {t('Documentation complète', 'Full documentation')} ↗
+            </a>
+            <a
+              href={
+                (code.startsWith('evals/') ? repo + '/blob/main/' : src) + code
+              }
+            >
+              {t('Code source', 'Source code')} ↗
+            </a>
+            <a href="#decisions">{t('Décisions', 'Decisions')} ↓</a>
+          </div>
+        </section>
+      )
+    })
+  }
+</div>
