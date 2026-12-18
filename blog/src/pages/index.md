@@ -270,6 +270,50 @@ Je lance cette évaluation séparément avec `uv run python -m evals.online_eval
 Ces neuf essais me donnent un premier point de comparaison pour ce modèle.
 Il reste à élargir le nombre de cas testés.
 
+## Pourquoi j’ai choisi une évaluation déterministe
+
+Faut-il demander à un souscripteur de vérifier les mêmes neuf chiffres à chaque
+modification du code ? Pour `clean_large`, je connais déjà le SIREN de référence.
+Le contrôle se résume à cette comparaison.
+
+```python
+ctx.company.siren == "652014051"
+```
+
+La [fonction Python](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/evals/scorers.py)
+gère aussi les champs absents. À dossier et référence identiques, elle donne
+toujours le même verdict. Je peux retrouver la règle qui a échoué et la vérifier
+en intégration continue sans payer un second modèle ni attendre une relecture.
+
+**Exécuter l’agent et évaluer sa réponse sont deux décisions distinctes.** Même
+dans les essais en ligne, où un vrai LLM choisit les outils, Python contrôle les
+valeurs obtenues et vérifie si le champ entreprise doit rester vide.
+
+| Question | Qui peut y répondre ? | Avantages et limites |
+| --- | --- | --- |
+| Le SIREN correspond-il à la référence ? | Python | Rapide et reproductible. Une référence obsolète peut fausser le verdict. |
+| La synthèse explique-t-elle clairement les incertitudes ? | Un LLM juge | Peut relire beaucoup de textes. Chaque avis prend du temps et consomme des tokens. Les notes peuvent varier. |
+| Les preuves permettent-elles de départager deux entreprises plausibles ? | Un souscripteur | Il apporte son expertise métier. Son temps disponible limite le nombre de dossiers examinés. |
+
+### Ce qu’un contrôle réussi laisse en suspens
+
+La présence d’une source ne garantit pas qu’elle justifie chaque phrase de la
+synthèse. De même, le contrôle d’injection suit une chaîne de caractères précise.
+Une instruction reformulée pourrait lui échapper.
+
+Pour les synthèses, je commencerais par tester un **LLM juge** (*LLM-as-a-Judge*)
+sur un échantillon de dossiers. Je lui fournirais la synthèse et les pièces
+justificatives. Je lui demanderais de noter de 1 à 5 la clarté, la pertinence,
+la fidélité aux sources, l’exhaustivité et la manière d’exprimer les incertitudes,
+en citant un passage pour justifier chaque note. Avant de me fier à ces scores,
+je les comparerais aux notes attribuées indépendamment par des souscripteurs
+et j’examinerais les désaccords.
+
+Ce serait une **évaluation humaine** des réponses du système. La **supervision
+humaine** (*Human-in-the-Loop*) existe déjà dans le traitement d’un dossier.
+Une personne doit acquitter une alerte de sanctions. Le recours à un LLM juge
+et la notation par des experts restent des pistes d’évolution du benchmark.
+
 ## Pourquoi il n'invente pas (le *grounding*)
 
 <div class="card">

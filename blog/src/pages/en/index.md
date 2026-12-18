@@ -262,6 +262,47 @@ alone would have encouraged the very mistake I had just fixed.
 I use `uv run python -m evals.online_eval` for this separate live check. Nine runs
 give me a baseline for this model, with plenty of room to test more cases.
 
+## Why I chose deterministic scoring
+
+Would I ask an underwriter to check the same nine digits on every commit? In
+`clean_large`, I already have a reference SIREN. The essential check is simple.
+
+```python
+ctx.company.siren == "652014051"
+```
+
+The [Python scorer](https://github.com/KanmegneTabouguie/quote-assistant/blob/main/evals/scorers.py)
+also handles missing fields. Given the same file and reference, it returns the
+same verdict every time. I can trace a failure to a specific rule and run it
+in CI without paying for a second model or waiting for a reviewer.
+
+**Running the agent and grading its output are separate decisions.** Even in the
+live benchmark, where a real LLM chooses tools, Python checks the resulting
+values and whether the company field should be empty.
+
+| Question | Who could answer it? | Trade-off |
+| --- | --- | --- |
+| Does the SIREN match the reference? | Python | Fast and reproducible. A stale reference can still give the wrong verdict. |
+| Does the summary clearly explain what remains uncertain? | An LLM judge | Can assess wording at scale. Each review adds latency and token costs, and scores can vary. |
+| Is the evidence sufficient to identify this company despite two plausible matches? | An underwriter | Brings domain judgment. Expert time limits how many cases can be reviewed. |
+
+### What a passing score leaves open
+
+A citation check tells me a source is recorded. It cannot establish that the
+source supports every sentence in a summary. Likewise, the injection check
+tracks one specific string. A paraphrased instruction could escape that check.
+
+For generated summaries, I’d pilot an **LLM-as-a-judge** on a sample of files.
+I’d give it the summary and the underlying evidence, ask it to score clarity,
+relevance, faithfulness, completeness and communication of uncertainty from
+1 to 5, and require it to quote evidence for each score. Before relying on it,
+I’d compare its ratings with independent underwriter ratings and review disagreements.
+
+That would be **human evaluation** of the benchmark. **Human-in-the-loop** review
+serves a different purpose in the application today. A person must acknowledge
+a sanctions alert on an individual file. The proposed judge and expert scoring
+process are still future work.
+
 ## Why it does not invent (grounding)
 
 <div class="card">
